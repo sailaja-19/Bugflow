@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Project' if action == 'edit' else 'Create Project' }} — BugFlow{% endblock %}
+{% block page_title %}{{ 'Edit Project' if action == 'edit' else 'Create Project' }}{% endblock %}
+
+{% block content %}
+<div class="form-card">
+    <div style="margin-bottom: 24px;">
+        <h2 style="font-size: 1.35rem; font-weight: 700; color: var(--color-text-main);">
+            {{ 'Edit Project Details' if action == 'edit' else 'Create New Project' }}
+        </h2>
+        <p style="color: var(--color-text-muted); font-size: 0.88rem; margin-top: 4px;">
+            Enter the application or system information to track in PostgreSQL.
+        </p>
+    </div>
+
+    <form method="POST" action="{{ url_for('projects.edit', project_id=project.id) if action == 'edit' else url_for('projects.create') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group" style="margin-bottom: 20px;">
+            <label for="name" class="form-label">Project Name *</label>
+            <input type="text" id="name" name="name" class="input-field" style="padding-left: 14px;" 
+                   placeholder="e.g. Online Shopping Application" 
+                   value="{{ project.name if project else (name if name else '') }}" required autofocus>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 20px;">
+            <label for="description" class="form-label">Description</label>
+            <textarea id="description" name="description" class="textarea-field" 
+                      placeholder="Brief summary of the system and its architecture...">{{ project.description if project else (description if description else '') }}</textarea>
+        </div>
+
+        <div class="form-actions-bar">
+            <a href="{{ url_for('projects.index') }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                {{ 'Save Changes' if action == 'edit' else 'Create Project' }}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

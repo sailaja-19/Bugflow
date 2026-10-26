@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Projects — BugFlow Defect Tracking{% endblock %}
+{% block page_title %}Projects{% endblock %}
+
+{% block content %}
+<div class="page-header-row">
+    <div>
+        <h2 class="page-header-title">Projects</h2>
+        <p style="color: var(--color-text-muted); font-size: 0.92rem; margin-top: 4px;">
+            Manage tracked software applications and systems.
+        </p>
+    </div>
+    <div class="page-header-actions">
+        {% if current_user.role in ('ADMIN', 'PROJECT_MANAGER') %}
+        <a href="{{ url_for('projects.create') }}" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Create Project</span>
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="data-table-container">
+    <div class="table-toolbar">
+        <form action="{{ url_for('projects.index') }}" method="GET" class="search-filter-form">
+            <input type="text" name="search" class="search-input" placeholder="Search projects by name..." value="{{ search if search else '' }}">
+            <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+            {% if search %}
+            <a href="{{ url_for('projects.index') }}" class="btn btn-secondary btn-sm">Clear</a>
+            {% endif %}
+        </form>
+        <span style="font-size: 0.85rem; color: var(--color-text-muted);">
+            Total Projects: <strong>{{ projects|length }}</strong>
+        </span>
+    </div>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 70px;">ID</th>
+                <th>Project Name</th>
+                <th>Description</th>
+                <th>Issues (Total / Open / Resolved)</th>
+                <th>Created Date</th>
+                <th style="text-align: right;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in projects %}
+            <tr>
+                <td style="font-family: var(--font-mono); color: var(--color-text-muted);">{{ p.id }}</td>
+                <td>
+                    <a href="{{ url_for('projects.detail', project_id=p.id) }}" style="font-weight: 600; font-size: 0.95rem;">
+                        {{ p.name }}
+                    </a>
+                </td>
+                <td style="color: var(--color-text-muted);">{{ p.description or '—' }}</td>
+                <td>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <span class="badge" style="background:#e2e8f0; color:#334155;">{{ p.total_issues_count }} Total</span>
+                        <span class="badge status-open">{{ p.open_issues_count }} Open</span>
+                        <span class="badge status-resolved">{{ p.resolved_issues_count }} Resolved</span>
+                    </div>
+                </td>
+                <td style="color: var(--color-text-muted);">
+                    {{ p.created_date.strftime('%b %d, %Y') if p.created_date else 'Apr 26, 2025' }}
+                </td>
+                <td style="text-align: right;">
+                    <div class="table-actions" style="justify-content: flex-end;">
+                        <a href="{{ url_for('projects.detail', project_id=p.id) }}" class="action-btn-edit">View</a>
+                        {% if current_user.role in ('ADMIN', 'PROJECT_MANAGER') %}
+                        <a href="{{ url_for('projects.edit', project_id=p.id) }}" class="action-btn-edit">Edit</a>
+                        <form action="{{ url_for('projects.delete', project_id=p.id) }}" method="POST" onsubmit="return confirm('Delete project {{ p.name }} and all associated issues?');" style="display:inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="action-btn-delete">Delete</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="table-empty-state">
+                    No projects found.
+                    {% if current_user.role in ('ADMIN', 'PROJECT_MANAGER') %}
+                    <br><br><a href="{{ url_for('projects.create') }}" class="btn btn-primary btn-sm">Create the first project</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

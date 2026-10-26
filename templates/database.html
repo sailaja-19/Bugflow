@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+
+{% block title %}Database Tables — BugFlow Defect Tracking{% endblock %}
+{% block page_title %}Database Tables{% endblock %}
+
+{% block content %}
+<div class="page-header-row">
+    <div>
+        <h2 class="page-header-title">Database Tables</h2>
+        <p style="color: var(--color-text-muted); font-size: 0.92rem; margin-top: 4px;">
+            Live relational database schema management for PostgreSQL (<strong style="color: var(--color-text-main);">bugflow_db</strong>).
+        </p>
+    </div>
+    <div class="page-header-actions">
+        <a href="{{ url_for('database.connection') }}" class="btn btn-secondary">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <span>Connection Status</span>
+        </a>
+    </div>
+</div>
+
+<!-- 4 Navigation Tabs Matching Screenshot 1 Panel 3 -->
+<div class="tabs-nav-bar">
+    <a href="{{ url_for('database.index', tab='users') }}" class="tab-link {% if active_tab == 'users' %}active{% endif %}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+        </svg>
+        <span>Users</span>
+        <span class="tab-badge">{{ users|length }}</span>
+    </a>
+
+    <a href="{{ url_for('database.index', tab='projects') }}" class="tab-link {% if active_tab == 'projects' %}active{% endif %}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+        </svg>
+        <span>Projects</span>
+        <span class="tab-badge">{{ projects|length }}</span>
+    </a>
+
+    <a href="{{ url_for('database.index', tab='issues') }}" class="tab-link {% if active_tab == 'issues' %}active{% endif %}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+        </svg>
+        <span>Issues</span>
+        <span class="tab-badge">{{ issues|length }}</span>
+    </a>
+
+    <a href="{{ url_for('database.index', tab='workflow_states') }}" class="tab-link {% if active_tab == 'workflow_states' %}active{% endif %}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="9 11 12 14 22 4"></polyline>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+        </svg>
+        <span>Workflow States</span>
+        <span class="tab-badge">{{ workflow_states|length }}</span>
+    </a>
+</div>
+
+<!-- ==========================================
+     TAB 1: USERS TABLE
+     ========================================== -->
+{% if active_tab == 'users' %}
+<div class="data-table-container">
+    <div class="table-toolbar">
+        <div class="table-title">Users</div>
+        <div>
+            {% if current_user.role == 'ADMIN' %}
+            <a href="{{ url_for('users.create') }}" class="btn btn-primary btn-sm">+ Add User</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 60px;">ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Created Date</th>
+                <th style="text-align: right;">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr>
+                <td style="font-family: var(--font-mono); color: var(--color-text-muted);">{{ u.id }}</td>
+                <td style="font-weight: 600;">{{ u.name }}</td>
+                <td style="color: var(--color-text-muted);">{{ u.email }}</td>
+                <td>
+                    <span class="badge {{ u.get_role_badge_class() }}">{{ u.role|replace('_', ' ') }}</span>
+                </td>
+                <td style="color: var(--color-text-muted);">
+                    {{ u.created_at.strftime('%b %d, %Y') if u.created_at else 'Apr 27, 2025' }}
+                </td>
+                <td style="text-align: right;">
+                    <div class="table-actions" style="justify-content: flex-end;">
+                        {% if current_user.role == 'ADMIN' %}
+                        <a href="{{ url_for('users.edit', user_id=u.id) }}" class="action-btn-edit">Edit</a>
+                        {% if u.id != current_user.id %}
+                        <form action="{{ url_for('users.delete', user_id=u.id) }}" method="POST" onsubmit="return confirm('Delete user {{ u.name }}?');" style="display:inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="action-btn-delete">Delete</button>
+                        </form>
+                        {% endif %}
+                        {% else %}
+                        <span style="color: var(--color-text-muted); font-size: 0.8rem;">View Only</span>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="table-empty-state">No users registered in database.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- ==========================================
+     TAB 2: PROJECTS TABLE
+     ========================================== -->
+{% elif active_tab == 'projects' %}
+<div class="data-table-container">
+    <div class="table-toolbar">
+        <div class="table-title">Projects</div>
+        <div>
+            {% if current_user.role in ('ADMIN', 'PROJECT_MANAGER') %}
+            <a href="{{ url_for('projects.create') }}" class="btn btn-primary btn-sm">+ Add Project</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 60px;">ID</th>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Created Date</th>
+                <th style="text-align: right;">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in projects %}
+            <tr>
+                <td style="font-family: var(--font-mono); color: var(--color-text-muted);">{{ p.id }}</td>
+                <td>
+                    <a href="{{ url_for('projects.detail', project_id=p.id) }}" style="font-weight: 600;">
+                        {{ p.name }}
+                    </a>
+                </td>
+                <td style="color: var(--color-text-muted);">{{ p.description or '—' }}</td>
+                <td style="color: var(--color-text-muted);">
+                    {{ p.created_date.strftime('%b %d, %Y') if p.created_date else 'Apr 26, 2025' }}
+                </td>
+                <td style="text-align: right;">
+                    <div class="table-actions" style="justify-content: flex-end;">
+                        {% if current_user.role in ('ADMIN', 'PROJECT_MANAGER') %}
+                        <a href="{{ url_for('projects.edit', project_id=p.id) }}" class="action-btn-edit">Edit</a>
+                        <form action="{{ url_for('projects.delete', project_id=p.id) }}" method="POST" onsubmit="return confirm('Delete project {{ p.name }} and its issues?');" style="display:inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="action-btn-delete">Delete</button>
+                        </form>
+                        {% else %}
+                        <a href="{{ url_for('projects.detail', project_id=p.id) }}" class="action-btn-edit">View</a>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="table-empty-state">No projects in database.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- ==========================================
+     TAB 3: ISSUES TABLE
+     ========================================== -->
+{% elif active_tab == 'issues' %}
+<div class="data-table-container">
+    <div class="table-toolbar">
+        <div class="table-title">Issues</div>
+        <div>
+            <a href="{{ url_for('issues.create') }}" class="btn btn-primary btn-sm">+ Add Issue</a>
+        </div>
+    </div>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Priority</th>
+                <th>Assigned To</th>
+                <th>Created Date</th>
+                <th style="text-align: right;">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for issue in issues %}
+            <tr>
+                <td>
+                    <a href="{{ url_for('issues.detail', issue_id=issue.id) }}" class="issue-key-link">
+                        {{ issue.issue_key }}
+                    </a>
+                </td>
+                <td style="font-weight: 500;">{{ issue.title }}</td>
+                <td style="color: var(--color-text-muted);">{{ issue.display_type }}</td>
+                <td>
+                    <span class="badge {{ issue.status_badge_class }}">{{ issue.display_status }}</span>
+                </td>
+                <td>
+                    <span class="badge {{ issue.priority_badge_class }}">{{ issue.display_priority }}</span>
+                </td>
+                <td style="color: var(--color-text-main); font-weight: 500;">
+                    {{ issue.assignee.name if issue.assignee else 'Unassigned' }}
+                </td>
+                <td style="color: var(--color-text-muted);">
+                    {{ issue.created_at.strftime('%b %d, %Y') if issue.created_at else 'Apr 27, 2025' }}
+                </td>
+                <td style="text-align: right;">
+                    <div class="table-actions" style="justify-content: flex-end;">
+                        <a href="{{ url_for('issues.detail', issue_id=issue.id) }}" class="action-btn-edit">View</a>
+                        <a href="{{ url_for('issues.edit', issue_id=issue.id) }}" class="action-btn-edit">Edit</a>
+                        {% if current_user.role in ('ADMIN', 'PROJECT_MANAGER') %}
+                        <form action="{{ url_for('issues.delete', issue_id=issue.id) }}" method="POST" onsubmit="return confirm('Delete defect {{ issue.issue_key }}?');" style="display:inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="action-btn-delete">Delete</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" class="table-empty-state">No issues recorded in database.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- ==========================================
+     TAB 4: WORKFLOW STATES TABLE
+     ========================================== -->
+{% elif active_tab == 'workflow_states' %}
+<div class="data-table-container">
+    <div class="table-toolbar">
+        <div class="table-title">Workflow States</div>
+        {% if current_user.role == 'ADMIN' %}
+        <form action="{{ url_for('database.create_state') }}" method="POST" style="display: flex; gap: 8px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="state_name" placeholder="New state name..." required style="padding: 6px 12px; font-size: 0.85rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm);">
+            <button type="submit" class="btn btn-primary btn-sm">+ Add State</button>
+        </form>
+        {% endif %}
+    </div>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 80px;">ID</th>
+                <th>State Name</th>
+                <th style="text-align: right;">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for state in workflow_states %}
+            <tr>
+                <td style="font-family: var(--font-mono); color: var(--color-text-muted);">{{ state.id }}</td>
+                <td style="font-weight: 600;">
+                    <span class="badge status-open" style="font-size: 0.88rem; padding: 4px 12px;">{{ state.state_name }}</span>
+                </td>
+                <td style="text-align: right;">
+                    <div class="table-actions" style="justify-content: flex-end;">
+                        {% if current_user.role == 'ADMIN' %}
+                        <form action="{{ url_for('database.delete_state', state_id=state.id) }}" method="POST" onsubmit="return confirm('Delete state {{ state.state_name }}?');" style="display:inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="action-btn-delete">Delete</button>
+                        </form>
+                        {% else %}
+                        <span style="color: var(--color-text-muted); font-size: 0.8rem;">Read Only</span>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

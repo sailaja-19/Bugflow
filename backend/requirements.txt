@@ -1,0 +1,41 @@
+# BugFlow — Python Flask Backend Requirements
+# Python 3.11+ required.
+# Install: pip install -r requirements.txt
+
+# Core Flask framework
+Flask>=3.0.0,<4.0.0
+
+# PostgreSQL ORM
+Flask-SQLAlchemy>=3.1.0,<4.0.0
+SQLAlchemy>=2.0.0,<3.0.0
+
+# Authentication
+Flask-Login>=0.6.3,<1.0.0
+
+# CSRF protection + form validation
+Flask-WTF>=1.2.0,<2.0.0
+WTForms>=3.1.0,<4.0.0
+
+# PostgreSQL driver (psycopg3 — preferred)
+psycopg[binary]>=3.1.18,<4.0.0
+
+# Fallback driver (psycopg2 — in case psycopg3 binary fails)
+psycopg2-binary>=2.9.9
+
+# Utilities
+python-dotenv>=1.0.1,<2.0.0
+Werkzeug>=3.0.1,<4.0.0
+
+# CORS & JWT for REST API
+flask-cors>=5.0.0
+PyJWT>=2.8.0
+
+# Testing
+pytest>=8.0.0
+
+# Machine Learning & Data Analytics
+pandas>=2.0.0
+numpy>=1.24.0
+scikit-learn>=1.3.0
+joblib>=1.3.0
+

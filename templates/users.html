@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}User Management — BugFlow{% endblock %}
+{% block page_title %}Users &amp; Roles{% endblock %}
+
+{% block content %}
+<div class="page-header-row">
+    <div>
+        <h2 class="page-header-title">Users &amp; Role Management</h2>
+        <p style="color: var(--color-text-muted); font-size: 0.92rem; margin-top: 4px;">
+            Manage team members and role-based permissions (Admin, Project Manager, Developer, QA Tester).
+        </p>
+    </div>
+    <div class="page-header-actions">
+        <a href="{{ url_for('users.create') }}" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Add User</span>
+        </a>
+    </div>
+</div>
+
+<div class="data-table-container">
+    <div class="table-toolbar">
+        <form action="{{ url_for('users.index') }}" method="GET" class="search-filter-form">
+            <input type="text" name="search" class="search-input" placeholder="Search by name, email, role..." value="{{ search }}">
+            <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+            {% if search %}
+            <a href="{{ url_for('users.index') }}" class="btn btn-secondary btn-sm">Clear</a>
+            {% endif %}
+        </form>
+        <span style="font-size: 0.85rem; color: var(--color-text-muted);">
+            Total Users: <strong>{{ users|length }}</strong>
+        </span>
+    </div>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 70px;">ID</th>
+                <th>Full Name</th>
+                <th>Email Address</th>
+                <th>Assigned Role</th>
+                <th>Joined Date</th>
+                <th style="text-align: right;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr>
+                <td style="font-family: var(--font-mono); color: var(--color-text-muted);">{{ u.id }}</td>
+                <td style="font-weight: 600;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <div class="avatar-circle" style="width: 28px; height: 28px; font-size: 0.8rem;">{{ u.name[0]|upper }}</div>
+                        <span>{{ u.name }}</span>
+                    </div>
+                </td>
+                <td style="color: var(--color-text-muted);">{{ u.email }}</td>
+                <td>
+                    <span class="badge {{ u.get_role_badge_class() }}">{{ u.role|replace('_', ' ') }}</span>
+                </td>
+                <td style="color: var(--color-text-muted);">
+                    {{ u.created_at.strftime('%b %d, %Y') if u.created_at else 'Apr 27, 2025' }}
+                </td>
+                <td style="text-align: right;">
+                    <div class="table-actions" style="justify-content: flex-end;">
+                        <a href="{{ url_for('users.edit', user_id=u.id) }}" class="action-btn-edit">Edit</a>
+                        {% if u.id != current_user.id %}
+                        <form action="{{ url_for('users.delete', user_id=u.id) }}" method="POST" onsubmit="return confirm('Delete user {{ u.name }}?');" style="display:inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="action-btn-delete">Delete</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="table-empty-state">No users matching search query.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

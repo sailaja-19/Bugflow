@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Issues — BugFlow Defect Tracking{% endblock %}
+{% block page_title %}Issues{% endblock %}
+
+{% block content %}
+<div class="page-header-row">
+    <div>
+        <h2 class="page-header-title">Issue Management</h2>
+        <p style="color: var(--color-text-muted); font-size: 0.92rem; margin-top: 4px;">
+            Filter, triage, and track software defects and feature requests across all projects.
+        </p>
+    </div>
+    <div class="page-header-actions">
+        <a href="{{ url_for('issues.create') }}" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Report Issue</span>
+        </a>
+    </div>
+</div>
+
+<!-- Multi-Attribute Filter Card -->
+<div class="card" style="margin-bottom: 24px; padding: 18px 24px;">
+    <form action="{{ url_for('issues.index') }}" method="GET" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) 100px; gap: 14px; align-items: flex-end;">
+        <div>
+            <label class="form-label" style="font-size: 0.8rem;">Search</label>
+            <input type="text" name="search" class="input-field" style="padding-left: 10px; font-size: 0.85rem;" placeholder="Key or title..." value="{{ search }}">
+        </div>
+
+        <div>
+            <label class="form-label" style="font-size: 0.8rem;">Project</label>
+            <select name="project_id" class="select-field" style="font-size: 0.85rem; padding: 8px 10px;">
+                <option value="">All Projects</option>
+                {% for p in projects %}
+                <option value="{{ p.id }}" {% if selected_project == p.id|string %}selected{% endif %}>{{ p.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label class="form-label" style="font-size: 0.8rem;">Status</label>
+            <select name="status" class="select-field" style="font-size: 0.85rem; padding: 8px 10px;">
+                <option value="">All Statuses</option>
+                <option value="OPEN" {% if selected_status == 'OPEN' %}selected{% endif %}>Open</option>
+                <option value="IN_PROGRESS" {% if selected_status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+                <option value="TESTING" {% if selected_status == 'TESTING' %}selected{% endif %}>Testing</option>
+                <option value="RESOLVED" {% if selected_status == 'RESOLVED' %}selected{% endif %}>Resolved</option>
+                <option value="CLOSED" {% if selected_status == 'CLOSED' %}selected{% endif %}>Closed</option>
+            </select>
+        </div>
+
+        <div>
+            <label class="form-label" style="font-size: 0.8rem;">Priority</label>
+            <select name="priority" class="select-field" style="font-size: 0.85rem; padding: 8px 10px;">
+                <option value="">All Priorities</option>
+                <option value="CRITICAL" {% if selected_priority == 'CRITICAL' %}selected{% endif %}>Critical</option>
+                <option value="HIGH" {% if selected_priority == 'HIGH' %}selected{% endif %}>High</option>
+                <option value="MEDIUM" {% if selected_priority == 'MEDIUM' %}selected{% endif %}>Medium</option>
+                <option value="LOW" {% if selected_priority == 'LOW' %}selected{% endif %}>Low</option>
+            </select>
+        </div>
+
+        <div>
+            <label class="form-label" style="font-size: 0.8rem;">Assigned To</label>
+            <select name="assigned_to" class="select-field" style="font-size: 0.85rem; padding: 8px 10px;">
+                <option value="">All Members</option>
+                {% for d in developers %}
+                <option value="{{ d.id }}" {% if selected_assigned_to == d.id|string %}selected{% endif %}>{{ d.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; height: 38px;">Filter</button>
+        </div>
+    </form>
+</div>
+
+<!-- Issues Data Table -->
+<div class="data-table-container">
+    <div class="table-toolbar">
+        <div class="table-title">Matching Issues ({{ total_count }})</div>
+        {% if search or selected_project or selected_status or selected_priority or selected_assigned_to %}
+        <a href="{{ url_for('issues.index') }}" class="btn btn-secondary btn-sm">Reset Filters</a>
+        {% endif %}
+    </div>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 90px;">Key</th>
+                <th>Title</th>
+                <th>Project</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Priority</th>
+                <th>Severity</th>
+                <th>Assignee</th>
+                <th style="text-align: right;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for issue in issues %}
+            <tr>
+                <td>
+                    <a href="{{ url_for('issues.detail', issue_id=issue.id) }}" class="issue-key-link">
+                        {{ issue.issue_key }}
+                    </a>
+                </td>
+                <td>
+                    <a href="{{ url_for('issues.detail', issue_id=issue.id) }}" style="font-weight: 500; color: var(--color-text-main);">
+                        {{ issue.title }}
+                    </a>
+                </td>
+                <td style="color: var(--color-text-muted);">
+                    {{ issue.project.name if issue.project else '—' }}
+                </td>
+                <td style="color: var(--color-text-muted);">{{ issue.display_type }}</td>
+                <td><span class="badge {{ issue.status_badge_class }}">{{ issue.display_status }}</span></td>
+                <td><span class="badge {{ issue.priority_badge_class }}">{{ issue.display_priority }}</span></td>
+                <td><span class="badge {{ issue.priority_badge_class }}">{{ issue.display_severity }}</span></td>
+                <td style="font-weight: 500;">{{ issue.assignee.name if issue.assignee else 'Unassigned' }}</td>
+                <td style="text-align: right;">
+                    <div class="table-actions" style="justify-content: flex-end;">
+                        <a href="{{ url_for('issues.detail', issue_id=issue.id) }}" class="action-btn-edit">View</a>
+                        <a href="{{ url_for('issues.edit', issue_id=issue.id) }}" class="action-btn-edit">Edit</a>
+                        {% if current_user.role in ('ADMIN', 'PROJECT_MANAGER') %}
+                        <form action="{{ url_for('issues.delete', issue_id=issue.id) }}" method="POST" onsubmit="return confirm('Delete defect {{ issue.issue_key }}?');" style="display:inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="action-btn-delete">Delete</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="9" class="table-empty-state">
+                    No matching defects found.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

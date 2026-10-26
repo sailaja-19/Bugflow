@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}{{ issue.issue_key }} — {{ issue.title }} — BugFlow{% endblock %}
+{% block page_title %}{{ issue.issue_key }}{% endblock %}
+
+{% block content %}
+<div class="page-header-row">
+    <div>
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px;">
+            <span style="font-family: var(--font-mono); font-size: 1.1rem; font-weight: 700; color: var(--color-primary);">
+                {{ issue.issue_key }}
+            </span>
+            <span class="badge {{ issue.status_badge_class }}">{{ issue.display_status }}</span>
+            <span class="badge {{ issue.priority_badge_class }}">{{ issue.display_priority }} Priority</span>
+        </div>
+        <h2 class="page-header-title">{{ issue.title }}</h2>
+    </div>
+    <div class="page-header-actions">
+        <a href="{{ url_for('issues.edit', issue_id=issue.id) }}" class="btn btn-secondary">Edit Issue</a>
+        {% if current_user.role in ('ADMIN', 'PROJECT_MANAGER') %}
+        <form action="{{ url_for('issues.delete', issue_id=issue.id) }}" method="POST" onsubmit="return confirm('Delete defect {{ issue.issue_key }}?');" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+        {% endif %}
+        <a href="{{ url_for('issues.index') }}" class="btn btn-secondary">Back to Issues</a>
+    </div>
+</div>
+
+<!-- Defect Lifecycle Stepper Pipeline -->
+<div class="card" style="margin-bottom: 24px; padding: 16px 28px;">
+    <div class="workflow-stepper" style="border: none; padding: 10px 0; margin-bottom: 0;">
+        {% set status_order = ['OPEN', 'IN_PROGRESS', 'TESTING', 'RESOLVED', 'CLOSED'] %}
+        {% set current_idx = status_order.index(issue.status) if issue.status in status_order else 0 %}
+        
+        <div class="step-item {{ 'completed' if current_idx > 0 else ('active' if current_idx == 0 else '') }}">
+            <div class="step-circle">1</div>
+            <span class="step-label">1. Reported</span>
+        </div>
+        <div class="step-item {{ 'completed' if current_idx > 1 else ('active' if current_idx == 1 else '') }}">
+            <div class="step-circle">2</div>
+            <span class="step-label">2. In Progress / Fix</span>
+        </div>
+        <div class="step-item {{ 'completed' if current_idx > 2 else ('active' if current_idx == 2 else '') }}">
+            <div class="step-circle">3</div>
+            <span class="step-label">3. QA Testing</span>
+        </div>
+        <div class="step-item {{ 'completed' if current_idx > 3 else ('active' if current_idx == 3 else '') }}">
+            <div class="step-circle">4</div>
+            <span class="step-label">4. Resolved</span>
+        </div>
+        <div class="step-item {{ 'active' if current_idx == 4 else '' }}">
+            <div class="step-circle">5</div>
+            <span class="step-label">5. Closed</span>
+        </div>
+    </div>
+</div>
+
+<div class="issue-detail-layout">
+    <!-- Main Left Column: Description & Workflow Action Transitions -->
+    <div class="issue-main-card">
+        <div style="margin-bottom: 28px;">
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--color-text-main); margin-bottom: 12px;">
+                Defect Description & Steps to Reproduce
+            </h3>
+            <div style="background: #fafbfc; border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 18px; line-height: 1.6; color: #334155; white-space: pre-wrap;">
+                {{ issue.description if issue.description else 'No detailed description recorded.' }}
+            </div>
+        </div>
+
+        <!-- Resolution Assistance & Status Transition Buttons -->
+        <div class="workflow-actions-panel">
+            <div class="workflow-actions-title">Resolution Workflow Actions</div>
+            <div class="workflow-buttons-row">
+                {% if issue.status != 'IN_PROGRESS' %}
+                <form action="{{ url_for('issues.update_status', issue_id=issue.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="status" value="IN_PROGRESS">
+                    <button type="submit" class="btn btn-secondary btn-sm" style="color: #2563eb; border-color: #bfdbfe;">
+                        &rarr; Start Working (In Progress)
+                    </button>
+                </form>
+                {% endif %}
+
+                {% if issue.status != 'TESTING' %}
+                <form action="{{ url_for('issues.update_status', issue_id=issue.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="status" value="TESTING">
+                    <button type="submit" class="btn btn-secondary btn-sm" style="color: #7c3aed; border-color: #e9d5ff;">
+                        &rarr; Ready for Testing (QA)
+                    </button>
+                </form>
+                {% endif %}
+
+                {% if issue.status != 'RESOLVED' %}
+                <form action="{{ url_for('issues.update_status', issue_id=issue.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="status" value="RESOLVED">
+                    <button type="submit" class="btn btn-primary btn-sm" style="background-color: #10b981; border-color: #10b981;">
+                        &check; Mark Resolved
+                    </button>
+                </form>
+                {% endif %}
+
+                {% if issue.status != 'CLOSED' %}
+                <form action="{{ url_for('issues.update_status', issue_id=issue.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="status" value="CLOSED">
+                    <button type="submit" class="btn btn-secondary btn-sm">
+                        Close Defect
+                    </button>
+                </form>
+                {% endif %}
+
+                {% if issue.status in ('RESOLVED', 'CLOSED') %}
+                <form action="{{ url_for('issues.update_status', issue_id=issue.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="status" value="OPEN">
+                    <button type="submit" class="btn btn-danger btn-sm">
+                        &circlearrowleft; Reopen Defect
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Meta Information Card -->
+    <div class="issue-sidebar-card">
+        <div class="issue-meta-item">
+            <span class="meta-label">Project</span>
+            <span class="meta-value">
+                <a href="{{ url_for('projects.detail', project_id=issue.project.id) }}" style="font-weight: 600;">
+                    {{ issue.project.name }}
+                </a>
+            </span>
+        </div>
+
+        <div class="issue-meta-item">
+            <span class="meta-label">Issue Type</span>
+            <span class="meta-value">{{ issue.display_type }}</span>
+        </div>
+
+        <div class="issue-meta-item">
+            <span class="meta-label">Severity</span>
+            <span class="meta-value"><span class="badge {{ issue.priority_badge_class }}">{{ issue.display_severity }}</span></span>
+        </div>
+
+        <div class="issue-meta-item">
+            <span class="meta-label">Priority</span>
+            <span class="meta-value"><span class="badge {{ issue.priority_badge_class }}">{{ issue.display_priority }}</span></span>
+        </div>
+
+        <div class="issue-meta-item">
+            <span class="meta-label">Assigned Developer</span>
+            <span class="meta-value" style="font-weight: 600;">
+                {{ issue.assignee.name if issue.assignee else 'Unassigned' }}
+            </span>
+        </div>
+
+        <div class="issue-meta-item">
+            <span class="meta-label">Reported By</span>
+            <span class="meta-value">{{ issue.reporter.name if issue.reporter else 'System' }}</span>
+        </div>
+
+        <div class="issue-meta-item">
+            <span class="meta-label">Created At</span>
+            <span class="meta-value" style="font-size: 0.85rem; color: var(--color-text-muted);">
+                {{ issue.created_at.strftime('%b %d, %Y %I:%M %p') if issue.created_at else '—' }}
+            </span>
+        </div>
+
+        <div class="issue-meta-item">
+            <span class="meta-label">Last Updated</span>
+            <span class="meta-value" style="font-size: 0.85rem; color: var(--color-text-muted);">
+                {{ issue.updated_at.strftime('%b %d, %Y %I:%M %p') if issue.updated_at else '—' }}
+            </span>
+        </div>
+    </div>
+</div>
+{% endblock %}

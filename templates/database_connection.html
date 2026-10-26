@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}PostgreSQL Connection Status — BugFlow{% endblock %}
+{% block page_title %}PostgreSQL Connection{% endblock %}
+
+{% block content %}
+<div style="max-width: 720px; margin: 20px auto;">
+    <!-- Confirmation Panel Card Matching Screenshot 1 Panel 4 -->
+    <div class="connection-panel-card">
+        <!-- Live Connection Status Banner -->
+        <div class="connection-banner">
+            <div class="connection-status-circle {{ 'success' if db_health.connected else 'error' }}">
+                {% if db_health.connected %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                {% else %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                {% endif %}
+            </div>
+            <div class="connection-banner-text">
+                <h2>{{ 'Database Connected Successfully!' if db_health.connected else 'Database Disconnected' }}</h2>
+                <p>{{ db_health.message }}</p>
+            </div>
+        </div>
+
+        <!-- Database Configuration Key-Value Table -->
+        <div class="db-config-section">
+            <h3 class="section-label">Database Configuration</h3>
+            <table class="config-table">
+                <tbody>
+                    <tr>
+                        <td class="config-key">Database Type</td>
+                        <td class="config-val">{{ db_health.db_type }}</td>
+                    </tr>
+                    <tr>
+                        <td class="config-key">Database Name</td>
+                        <td class="config-val">{{ db_health.db_name }}</td>
+                    </tr>
+                    <tr>
+                        <td class="config-key">Username</td>
+                        <td class="config-val">postgres</td>
+                    </tr>
+                    <tr>
+                        <td class="config-key">Host</td>
+                        <td class="config-val">{{ db_health.host }}</td>
+                    </tr>
+                    <tr>
+                        <td class="config-key">Port</td>
+                        <td class="config-val">{{ db_health.port }}</td>
+                    </tr>
+                    <tr>
+                        <td class="config-key">Server Version</td>
+                        <td class="config-val">PostgreSQL {{ db_health.version }}</td>
+                    </tr>
+                    <tr>
+                        <td class="config-key">Roundtrip Latency</td>
+                        <td class="config-val">{{ db_health.latency_ms }} ms</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Application Status Box -->
+        <div class="app-status-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <div>
+                <div class="app-status-title">Application Status</div>
+                <div class="app-status-subtitle">
+                    Python Flask web application is running on port 5000 connected to PostgreSQL.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

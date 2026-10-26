@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Account Settings — BugFlow{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="page-header-row">
+    <div>
+        <h2 class="page-header-title">Settings &amp; Preferences</h2>
+        <p style="color: var(--color-text-muted); font-size: 0.92rem; margin-top: 4px;">
+            Manage your personal profile and security credentials.
+        </p>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 1000px;">
+    <!-- Profile Card -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Profile Information</h3>
+        </div>
+        <form method="POST" action="{{ url_for('dashboard.settings') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="update_profile">
+
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="name" class="form-label">Full Name</label>
+                <input type="text" id="name" name="name" class="input-field" style="padding-left: 14px;" value="{{ current_user.name }}" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label class="form-label">Email Address</label>
+                <input type="text" class="input-field" style="padding-left: 14px; background: #f8fafc;" value="{{ current_user.email }}" disabled>
+                <span style="font-size: 0.75rem; color: var(--color-text-muted);">Email address cannot be modified directly.</span>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 24px;">
+                <label class="form-label">System Role</label>
+                <div>
+                    <span class="badge {{ current_user.get_role_badge_class() }}" style="font-size: 0.85rem; padding: 4px 12px;">
+                        {{ current_user.role|replace('_', ' ') }}
+                    </span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Update Profile</button>
+        </form>
+    </div>
+
+    <!-- Password Card -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Change Password</h3>
+        </div>
+        <form method="POST" action="{{ url_for('dashboard.settings') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="change_password">
+
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="old_password" class="form-label">Current Password *</label>
+                <input type="password" id="old_password" name="old_password" class="input-field" style="padding-left: 14px;" placeholder="Enter current password" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="new_password" class="form-label">New Password *</label>
+                <input type="password" id="new_password" name="new_password" class="input-field" style="padding-left: 14px;" placeholder="Minimum 6 characters" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 24px;">
+                <label for="confirm_password" class="form-label">Confirm New Password *</label>
+                <input type="password" id="confirm_password" name="confirm_password" class="input-field" style="padding-left: 14px;" placeholder="Repeat new password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Update Password</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

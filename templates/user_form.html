@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit User' if action == 'edit' else 'Add User' }} — BugFlow{% endblock %}
+{% block page_title %}{{ 'Edit User' if action == 'edit' else 'Add User' }}{% endblock %}
+
+{% block content %}
+<div class="form-card">
+    <div style="margin-bottom: 24px;">
+        <h2 style="font-size: 1.35rem; font-weight: 700; color: var(--color-text-main);">
+            {{ 'Edit User Profile' if action == 'edit' else 'Add New User to PostgreSQL' }}
+        </h2>
+        <p style="color: var(--color-text-muted); font-size: 0.88rem; margin-top: 4px;">
+            Set user details and access role privileges.
+        </p>
+    </div>
+
+    <form method="POST" action="{{ url_for('users.edit', user_id=user.id) if action == 'edit' else url_for('users.create') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group" style="margin-bottom: 20px;">
+            <label for="name" class="form-label">Full Name *</label>
+            <input type="text" id="name" name="name" class="input-field" style="padding-left: 14px;" 
+                   placeholder="e.g. Rahul Sharma" 
+                   value="{{ user.name if user else (name if name else '') }}" required autofocus>
+        </div>
+
+        <div class="form-grid-2" style="margin-bottom: 20px;">
+            <div class="form-group">
+                <label for="email" class="form-label">Email Address *</label>
+                <input type="email" id="email" name="email" class="input-field" style="padding-left: 14px;" 
+                       placeholder="e.g. rahul@bugflow.com" 
+                       value="{{ user.email if user else (email if email else '') }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="role" class="form-label">Access Role *</label>
+                <select id="role" name="role" class="select-field" required>
+                    <option value="DEVELOPER" {% if (user and user.role == 'DEVELOPER') or (role == 'DEVELOPER') %}selected{% endif %}>Developer — Code & Fix Defects</option>
+                    <option value="TESTER" {% if (user and user.role == 'TESTER') or (role == 'TESTER') %}selected{% endif %}>QA Tester — Report & Verify Defects</option>
+                    <option value="PROJECT_MANAGER" {% if (user and user.role == 'PROJECT_MANAGER') or (role == 'PROJECT_MANAGER') %}selected{% endif %}>Project Manager — Assign & Plan</option>
+                    <option value="ADMIN" {% if (user and user.role == 'ADMIN') or (role == 'ADMIN') %}selected{% endif %}>Admin — Full System Access</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 20px;">
+            <label for="password" class="form-label">
+                {{ 'New Password (leave blank to keep current)' if action == 'edit' else 'Password *' }}
+            </label>
+            <input type="password" id="password" name="password" class="input-field" style="padding-left: 14px;" 
+                   placeholder="Minimum 6 characters" {{ 'required' if action == 'create' else '' }}>
+        </div>
+
+        <div class="form-actions-bar">
+            <a href="{{ url_for('users.index') }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                {{ 'Update User' if action == 'edit' else 'Create User' }}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

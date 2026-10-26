@@ -1,0 +1,45 @@
+# Environment & Secrets
+.env
+*.env
+!.env.example
+*.log
+
+# Python virtual environment & cache
+.venv/
+*/.venv/
+__pycache__/
+*/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+*/.pytest_cache/
+
+# Uploaded attachments & media
+backend/uploads/
+uploads/
+
+# Large Datasets & Models
+backend/data/raw/
+backend/data/processed/
+backend/ml/artifacts/
+data/raw/
+data/processed/
+ml/artifacts/
+*.csv
+*.zip
+*.joblib
+*.pkl
+
+# Portable Local Tools (PostgreSQL, Maven, JDK)
+tools/pgsql/
+tools/apache-maven-3.9.6/
+tools/jdk/
+
+# Node dependencies & dist build outputs
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+.DS_Store
+Thumbs.db

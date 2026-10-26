@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Defect Analytics &amp; Reports — BugFlow{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header-row">
+    <div>
+        <h2 class="page-header-title">Defect Analytics &amp; Quality Reports</h2>
+        <p style="color: var(--color-text-muted); font-size: 0.92rem; margin-top: 4px;">
+            Real-time quality metrics aggregated from PostgreSQL (<strong style="color: var(--color-text-main);">bugflow_db</strong>).
+        </p>
+    </div>
+</div>
+
+<!-- 4 Executive KPI Cards -->
+<div class="metrics-grid">
+    <div class="metric-card">
+        <div class="metric-icon-box metric-icon-blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>
+        </div>
+        <div class="metric-info">
+            <span class="metric-label">Total Defects</span>
+            <span class="metric-value">{{ total_issues }}</span>
+        </div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-icon-box metric-icon-green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path></svg>
+        </div>
+        <div class="metric-info">
+            <span class="metric-label">Resolution Rate</span>
+            <span class="metric-value">{{ resolution_rate }}%</span>
+        </div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-icon-box metric-icon-amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path></svg>
+        </div>
+        <div class="metric-info">
+            <span class="metric-label">Assigned vs Unassigned</span>
+            <span class="metric-value" style="font-size: 1.35rem;">{{ assigned_count }} / {{ unassigned_count }}</span>
+        </div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-icon-box metric-icon-red">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon></svg>
+        </div>
+        <div class="metric-info">
+            <span class="metric-label">Tracked Projects</span>
+            <span class="metric-value">{{ total_projects }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- 2x2 Analytics Grids (Pure CSS Visual Bars) -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 24px; margin-bottom: 24px;">
+    <!-- 1. Issues by Status -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Defects by Lifecycle Status</h3>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+            {% set statuses = [
+                ('OPEN', 'Open / Reported', '#ef4444'),
+                ('IN_PROGRESS', 'In Progress', '#f59e0b'),
+                ('TESTING', 'QA Testing', '#8b5cf6'),
+                ('RESOLVED', 'Resolved', '#10b981'),
+                ('CLOSED', 'Closed', '#64748b')
+            ] %}
+            {% for key, label, color in statuses %}
+            {% set count = status_data.get(key, 0) %}
+            {% set pct = (count / total_issues * 100)|round(1) if total_issues > 0 else 0 %}
+            <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px;">
+                    <span style="font-weight: 600; color: var(--color-text-main);">{{ label }}</span>
+                    <span style="color: var(--color-text-muted);"><strong>{{ count }}</strong> ({{ pct }}%)</span>
+                </div>
+                <div style="width: 100%; height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden;">
+                    <div style="width: {{ pct }}%; height: 100%; background: {{ color }}; border-radius: 4px;"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 2. Issues by Priority -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Defects by Triage Priority</h3>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+            {% set priorities = [
+                ('CRITICAL', 'Critical — Blocker', '#b91c1c'),
+                ('HIGH', 'High Priority', '#c2410c'),
+                ('MEDIUM', 'Medium Priority', '#d97706'),
+                ('LOW', 'Low Priority', '#475569')
+            ] %}
+            {% for key, label, color in priorities %}
+            {% set count = priority_data.get(key, 0) %}
+            {% set pct = (count / total_issues * 100)|round(1) if total_issues > 0 else 0 %}
+            <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px;">
+                    <span style="font-weight: 600; color: var(--color-text-main);">{{ label }}</span>
+                    <span style="color: var(--color-text-muted);"><strong>{{ count }}</strong> ({{ pct }}%)</span>
+                </div>
+                <div style="width: 100%; height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden;">
+                    <div style="width: {{ pct }}%; height: 100%; background: {{ color }}; border-radius: 4px;"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Project Defect Breakdown Table -->
+<div class="data-table-container">
+    <div class="table-toolbar">
+        <div class="table-title">Defect Distribution by Project</div>
+    </div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Project Name</th>
+                <th>Defects Count</th>
+                <th>Percentage of Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for proj_name, cnt in project_stats %}
+            {% set pct = (cnt / total_issues * 100)|round(1) if total_issues > 0 else 0 %}
+            <tr>
+                <td style="font-weight: 600;">{{ proj_name }}</td>
+                <td style="font-weight: 700;">{{ cnt }}</td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div style="flex: 1; max-width: 200px; height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden;">
+                            <div style="width: {{ pct }}%; height: 100%; background: var(--color-primary); border-radius: 4px;"></div>
+                        </div>
+                        <span style="font-size: 0.85rem; color: var(--color-text-muted);">{{ pct }}%</span>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="3" class="table-empty-state">No defects recorded for projects.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — BugFlow Issue Tracking System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+<body>
+    <div class="login-page-container">
+        <!-- Left Branding Hero Panel -->
+        <div class="login-hero-panel">
+            <div class="hero-brand">
+                <svg class="hero-logo-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 8h-1.81a5.985 5.985 0 0 0-1.82-1.96l1.3-1.3a1 1 0 1 0-1.42-1.42l-1.6 1.6A5.94 5.94 0 0 0 12 4.5c-.59 0-1.16.08-1.65.22L8.75 3.12a1 1 0 0 0-1.42 1.42l1.3 1.3A5.985 5.985 0 0 0 6.81 8H5a1 1 0 1 0 0 2h1.1c-.06.33-.1.66-.1 1v1H5a1 1 0 1 0 0 2h1v1c0 .34.04.67.1 1H5a1 1 0 1 0 0 2h1.81a5.985 5.985 0 0 0 1.82 1.96l-1.3 1.3a1 1 0 0 0 1.42 1.42l1.6-1.6c.52.17 1.07.28 1.65.28s1.13-.11 1.65-.28l1.6 1.6a1 1 0 0 0 1.42-1.42l-1.3-1.3a5.985 5.985 0 0 0 1.82-1.96H19a1 1 0 1 0 0-2h-1.1c.06-.33.1-.66.1-1v-1h1a1 1 0 1 0 0-2h-1v-1c0-.34-.04-.67-.1-1H19a1 1 0 1 0 0-2zm-7 11c-2.76 0-5-2.24-5-5v-3c0-2.76 2.24-5 5-5s5 2.24 5 5v3c0 2.76-2.24 5-5 5z"/>
+                </svg>
+                <h1 class="hero-title">BugFlow</h1>
+            </div>
+
+            <div class="hero-center">
+                <h2 class="hero-tagline">Software Issue Tracking & Resolution Platform</h2>
+                <div class="hero-subtags">Track &nbsp;&middot;&nbsp; Collaborate &nbsp;&middot;&nbsp; Resolve</div>
+
+                <!-- Pure CSS Laptop Graphic with </> and bug -->
+                <div class="hero-illustration">
+                    <div class="laptop-screen">
+                        <span class="screen-code-icon">&lt;/&gt;</span>
+                        <svg class="screen-bug-icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 8h-1.81a5.985 5.985 0 0 0-1.82-1.96l1.3-1.3a1 1 0 1 0-1.42-1.42l-1.6 1.6A5.94 5.94 0 0 0 12 4.5c-.59 0-1.16.08-1.65.22L8.75 3.12a1 1 0 0 0-1.42 1.42l1.3 1.3A5.985 5.985 0 0 0 6.81 8H5a1 1 0 1 0 0 2h1.1c-.06.33-.1.66-.1 1v1H5a1 1 0 1 0 0 2h1v1c0 .34.04.67.1 1H5a1 1 0 1 0 0 2h1.81a5.985 5.985 0 0 0 1.82 1.96l-1.3 1.3a1 1 0 0 0 1.42 1.42l1.6-1.6c.52.17 1.07.28 1.65.28s1.13-.11 1.65-.28l1.6 1.6a1 1 0 0 0 1.42-1.42l-1.3-1.3a5.985 5.985 0 0 0 1.82-1.96H19a1 1 0 1 0 0-2h-1.1c.06-.33.1-.66.1-1v-1h1a1 1 0 1 0 0-2h-1v-1c0-.34-.04-.67-.1-1H19a1 1 0 1 0 0-2zm-7 11c-2.76 0-5-2.24-5-5v-3c0-2.76 2.24-5 5-5s5 2.24 5 5v3c0 2.76-2.24 5-5 5z"/>
+                        </svg>
+                    </div>
+                    <div class="laptop-base"></div>
+                </div>
+            </div>
+
+            <div class="hero-footer">
+                <span>Enterprise Issue Resolution</span>
+                <span>Security Verified</span>
+            </div>
+        </div>
+
+        <!-- Right Login Card Panel -->
+        <div class="login-card-panel">
+            <div class="login-box">
+                <div class="login-header">
+                    <h2 class="login-heading">Login to BugFlow</h2>
+                    <p class="login-subheading">Enter your credentials to access your account.</p>
+                </div>
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-messages-container" style="margin-bottom: 16px;">
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }}">
+                                    <span>{{ message }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <form action="{{ url_for('auth.login', next=request.args.get('next')) }}" method="POST" class="login-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="form-group">
+                        <label for="email" class="form-label">Email Address</label>
+                        <div class="input-with-icon">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                            <input type="email" id="email" name="email" class="input-field" placeholder="you@company.com" value="{{ email if email else '' }}" required autofocus>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password" class="form-label">Password</label>
+                        <div class="input-with-icon">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            <input type="password" id="password" name="password" class="input-field" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" required>
+                        </div>
+                    </div>
+
+                    <div class="form-options">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="remember" id="remember" checked>
+                            <span>Remember me</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="login-submit-btn">Login</button>
+
+                    <div class="login-footer-text">
+                        Don't have an account? <a href="{{ url_for('auth.register') }}">Register</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
