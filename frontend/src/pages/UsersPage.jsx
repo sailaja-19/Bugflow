@@ -190,12 +190,12 @@ export default function UsersPage({ onShowToast }) {
                       fontWeight: 600,
                       backgroundColor:
                         u.role === 'ADMIN' ? '#fef2f2' :
-                        u.role === 'DEVELOPER' ? '#ecfdf5' :
-                        u.role === 'TESTER' ? '#f5f3ff' : '#eff6ff',
+                          u.role === 'DEVELOPER' ? '#ecfdf5' :
+                            u.role === 'TESTER' ? '#f5f3ff' : '#eff6ff',
                       color:
                         u.role === 'ADMIN' ? '#ef4444' :
-                        u.role === 'DEVELOPER' ? '#059669' :
-                        u.role === 'TESTER' ? '#7c3aed' : '#2563eb',
+                          u.role === 'DEVELOPER' ? '#059669' :
+                            u.role === 'TESTER' ? '#7c3aed' : '#2563eb',
                     }}>
                       {formatRole(u.role)}
                     </span>
