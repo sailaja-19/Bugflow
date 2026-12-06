@@ -153,8 +153,9 @@ def test_attachment_upload_and_download(client, auth_headers):
     assert att_data['fileSize'] > 0
     att_id = att_data['id']
 
-    # Download attachment
-    dl_res = client.get(f'/api/attachments/{att_id}/download')
+    # Download attachment (verify unauthenticated rejected and authenticated succeeds)
+    assert client.get(f'/api/attachments/{att_id}/download').status_code == 401
+    dl_res = client.get(f'/api/attachments/{att_id}/download', headers=auth_headers)
     assert dl_res.status_code == 200
     assert b"Connection pool exhausted" in dl_res.data
 

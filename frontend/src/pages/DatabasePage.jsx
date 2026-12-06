@@ -60,7 +60,7 @@ export default function DatabasePage({ onShowToast }) {
 
   // Format date helper matching screenshot: "Apr 27, 2025"
   const formatDate = (dateStr) => {
-    if (!dateStr) return 'Apr 27, 2025';
+    if (!dateStr) return '—';
     try {
       const d = new Date(dateStr);
       return new Intl.DateTimeFormat('en-US', {
@@ -170,7 +170,7 @@ export default function DatabasePage({ onShowToast }) {
             Database Tables
           </h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
-            Live PostgreSQL data records management for BugPass schema.
+            Live PostgreSQL data records management for BugFlow schema.
           </p>
         </div>
 
@@ -402,7 +402,7 @@ export default function DatabasePage({ onShowToast }) {
                       <td>
                         <PriorityBadge priority={i.priority} />
                       </td>
-                      <td style={{ color: '#475569' }}>{i.assignedToName || 'Unassigned'}</td>
+                      <td style={{ color: '#475569' }}>{i.assignedTo?.name || i.assignedToName || 'Unassigned'}</td>
                       <td style={{ color: '#64748b' }}>{formatDate(i.createdAt)}</td>
                       <td>
                         <div style={{ display: 'flex', gap: 6 }}>

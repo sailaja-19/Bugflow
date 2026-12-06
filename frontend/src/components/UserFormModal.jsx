@@ -82,7 +82,7 @@ export default function UserFormModal({ isOpen, onClose, onSubmit, initialData }
             <input
               type="email"
               className="form-input"
-              placeholder="e.g. ravi@bugpass.com"
+              placeholder="e.g. ravi@bugflow.com"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               required

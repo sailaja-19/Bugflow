@@ -10,17 +10,18 @@ class Issue(db.Model):
     title = db.Column(db.String(255), nullable=False)
     description = db.Column(db.Text)
     issue_type = db.Column(db.String(50), nullable=False)  # BUG, FEATURE_REQUEST, ENHANCEMENT, TASK, SUPPORT_TICKET, TECHNICAL_DEBT
-    severity = db.Column(db.String(50), nullable=False)    # CRITICAL, HIGH, MEDIUM, LOW
-    priority = db.Column(db.String(50), nullable=False)    # CRITICAL, HIGH, MEDIUM, LOW
-    status = db.Column(db.String(50), nullable=False, default='OPEN')      # OPEN, IN_PROGRESS, TESTING, RESOLVED, CLOSED
-    affected_module = db.Column(db.String(100), nullable=False, default='Core')  # Authentication, Payment, Checkout, Dashboard, API, etc.
+    severity = db.Column(db.String(50), nullable=False, index=True)    # CRITICAL, HIGH, MEDIUM, LOW
+    priority = db.Column(db.String(50), nullable=False, index=True)    # CRITICAL, HIGH, MEDIUM, LOW
+    status = db.Column(db.String(50), nullable=False, default='OPEN', index=True)      # OPEN, IN_PROGRESS, TESTING, RESOLVED, CLOSED
+    affected_module = db.Column(db.String(100), nullable=False, default='Core', index=True)  # Authentication, Payment, Checkout, Dashboard, API, etc.
     project_id = db.Column(db.BigInteger, db.ForeignKey('projects.id', ondelete='CASCADE'), nullable=False, index=True)
     sprint_id = db.Column(db.BigInteger, db.ForeignKey('sprints.id', ondelete='SET NULL'), nullable=True, index=True)
     created_by = db.Column(db.BigInteger, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
     assigned_to = db.Column(db.BigInteger, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True)
     resolution_notes = db.Column(db.Text, nullable=True)
     story_points = db.Column(db.Integer, nullable=True, default=1)
-    created_at = db.Column(db.DateTime, default=datetime.now)
+    resolved_at = db.Column(db.DateTime, nullable=True)  # Timestamp when issue reached RESOLVED/CLOSED
+    created_at = db.Column(db.DateTime, default=datetime.now, index=True)
     updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
 
     # Relationships
@@ -54,6 +55,25 @@ class Issue(db.Model):
     def get_allowed_transitions(cls, from_status):
         f = (from_status or 'OPEN').upper().replace(' ', '_')
         return cls.VALID_TRANSITIONS.get(f, [])
+
+    @classmethod
+    def find_transition_path(cls, from_status, to_status):
+        f = (from_status or 'OPEN').upper().replace(' ', '_')
+        t = (to_status or '').upper().replace(' ', '_')
+        if f == t:
+            return []
+        from collections import deque
+        queue = deque([(f, [])])
+        visited = {f}
+        while queue:
+            curr, path = queue.popleft()
+            for neighbor in cls.VALID_TRANSITIONS.get(curr, []):
+                if neighbor == t:
+                    return path + [neighbor]
+                if neighbor not in visited:
+                    visited.add(neighbor)
+                    queue.append((neighbor, path + [neighbor]))
+        return None
 
     @classmethod
     def calculate_priority_score(cls, severity, impact='MEDIUM'):
@@ -180,7 +200,7 @@ class Issue(db.Model):
             'sprint': {'id': self.sprint.id, 'name': self.sprint.name, 'status': self.sprint.status} if self.sprint else None,
             'assignedToId': self.assigned_to,
             'assigned_to': self.assigned_to,
-            'assignedTo': {'id': self.assignee.id, 'name': self.assignee.name, 'email': self.assignee.email} if self.assignee else None,
+            'assignedTo': {'id': self.assignee.id, 'name': self.assignee.name, 'email': self.assignee.email, 'role': self.assignee.role} if self.assignee else None,
             'createdById': self.created_by,
             'created_by': self.created_by,
             'createdBy': {'id': self.reporter.id, 'name': self.reporter.name, 'email': self.reporter.email} if self.reporter else None,
@@ -188,8 +208,11 @@ class Issue(db.Model):
             'resolution_notes': self.resolution_notes or '',
             'storyPoints': self.story_points or 1,
             'story_points': self.story_points or 1,
+            'resolvedAt': self.resolved_at.isoformat() if self.resolved_at else None,
+            'resolved_at': self.resolved_at.isoformat() if self.resolved_at else None,
             'commentsCount': len(self.comments) if hasattr(self, 'comments') and self.comments is not None else 0,
             'attachmentsCount': len(self.attachments) if hasattr(self, 'attachments') and self.attachments is not None else 0,
+            'githubCommitsCount': len(self.github_commits) if hasattr(self, 'github_commits') and self.github_commits is not None else 0,
             'allowedTransitions': self.get_allowed_transitions(self.status),
             'createdAt': self.created_at.isoformat() if self.created_at else None,
             'created_at': self.created_at.isoformat() if self.created_at else None,

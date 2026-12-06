@@ -1,0 +1,377 @@
+{
+  "info": {
+    "name": "BugFlow Milestone 3 REST API Collection",
+    "_postman_id": "bf-ms3-collection-2026-v1",
+    "description": "Comprehensive REST API collection for BugFlow – Software Issue Tracking & Resolution Platform (Milestone 3: Issue Management, Quality Analytics, Reporting, GitHub Integration & Webhooks).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000/api",
+      "type": "string"
+    },
+    {
+      "key": "issue_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "project_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "auth_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Authentication",
+      "item": [
+        {
+          "name": "Admin Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@.in\",\n  \"password\": \"admin@123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Authenticate as Admin and receive JWT token."
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Issue Management REST APIs (Day 1)",
+      "item": [
+        {
+          "name": "1.1 Create New Issue (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Payment Gateway Timeout on High Load\",\n  \"description\": \"Intermittent 504 gateway timeout occurs during high concurrency checkout runs.\",\n  \"issueType\": \"BUG\",\n  \"severity\": \"CRITICAL\",\n  \"priority\": \"HIGH\",\n  \"affectedModule\": \"Payment\",\n  \"projectId\": 1,\n  \"storyPoints\": 5\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/issues",
+              "host": ["{{base_url}}"],
+              "path": ["issues"]
+            },
+            "description": "Create a new defect record in PostgreSQL. Returns 201 Created."
+          }
+        },
+        {
+          "name": "1.2 Retrieve All Issues (GET)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/issues?status=ALL&projectId=ALL",
+              "host": ["{{base_url}}"],
+              "path": ["issues"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ALL"
+                },
+                {
+                  "key": "projectId",
+                  "value": "ALL"
+                }
+              ]
+            },
+            "description": "Retrieve list of all defects with optional filter parameters. Returns 200 OK."
+          }
+        },
+        {
+          "name": "1.3 Retrieve Single Issue by ID (GET)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/issues/{{issue_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["issues", "{{issue_id}}"]
+            },
+            "description": "Retrieve detailed issue by primary ID, including linked GitHub commits, comments, and activities."
+          }
+        },
+        {
+          "name": "1.4 Update Issue Details (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Payment Gateway Timeout on High Load (Investigating)\",\n  \"description\": \"Added exponential backoff retry logic to handle upstream gateway delays.\",\n  \"priority\": \"CRITICAL\",\n  \"affectedModule\": \"Payment\",\n  \"storyPoints\": 8\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/issues/{{issue_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["issues", "{{issue_id}}"]
+            },
+            "description": "Update issue fields in PostgreSQL. Returns 200 OK."
+          }
+        },
+        {
+          "name": "1.5 Assign Issue to User (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignedToId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/issues/{{issue_id}}/assign",
+              "host": ["{{base_url}}"],
+              "path": ["issues", "{{issue_id}}", "assign"]
+            },
+            "description": "Assign issue to a developer or team member."
+          }
+        },
+        {
+          "name": "1.6 Update Issue Status (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\",\n  \"autoTransition\": true,\n  \"resolutionNotes\": \"Started active investigation and reproducing failure test cases.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/issues/{{issue_id}}/status",
+              "host": ["{{base_url}}"],
+              "path": ["issues", "{{issue_id}}", "status"]
+            },
+            "description": "Update issue status according to workflow lifecycle rules."
+          }
+        },
+        {
+          "name": "1.7 Get Project-wise Issues (GET)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/projects/{{project_id}}/issues",
+              "host": ["{{base_url}}"],
+              "path": ["projects", "{{project_id}}", "issues"]
+            },
+            "description": "Retrieve all issues belonging to a specific project ID."
+          }
+        },
+        {
+          "name": "1.8 Delete Issue (DELETE)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/issues/{{issue_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["issues", "{{issue_id}}"]
+            },
+            "description": "Delete issue record and cascade associated metadata."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Reporting & Project Analytics APIs (Day 2 & 3)",
+      "item": [
+        {
+          "name": "2.1 Reporting Summary (GET)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/summary",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "summary"]
+            },
+            "description": "Retrieve aggregated reports: total, open, in-progress, testing, resolved, closed, pending, severity counts, priority counts, monthly trends, and resolution time."
+          }
+        },
+        {
+          "name": "2.2 Software Quality Analytics & Defect Density (GET)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/analytics/quality",
+              "host": ["{{base_url}}"],
+              "path": ["analytics", "quality"]
+            },
+            "description": "Calculate Defect Density (Defects/KLOC), Average Resolution Time, Module-wise Defect Analysis, and Monthly Defect Trends."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. GitHub Integration & CI/CD Webhooks (Day 5 & 6)",
+      "item": [
+        {
+          "name": "3.1 Get GitHub Configuration (GET)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/github/config",
+              "host": ["{{base_url}}"],
+              "path": ["github", "config"]
+            },
+            "description": "Retrieve GitHub repository settings, connection status, and synchronization rules with masked tokens."
+          }
+        },
+        {
+          "name": "3.2 Save GitHub Configuration (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repoOwner\": \"bugflow-org\",\n  \"repoName\": \"bugflow-platform\",\n  \"repoUrl\": \"https://github.com/bugflow-org/bugflow-platform\",\n  \"webhookSecret\": \"bf_whsec_9876543210abcdef\",\n  \"autoSyncEnabled\": true,\n  \"syncRule\": \"RESOLVE_ON_FIX\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/github/config",
+              "host": ["{{base_url}}"],
+              "path": ["github", "config"]
+            },
+            "description": "Update GitHub repository configuration."
+          }
+        },
+        {
+          "name": "3.3 Test GitHub Connection (POST)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/github/test-connection",
+              "host": ["{{base_url}}"],
+              "path": ["github", "test-connection"]
+            },
+            "description": "Test live connection to GitHub repository via GitHub REST API."
+          }
+        },
+        {
+          "name": "3.4 Get Recent GitHub Commits (GET)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/github/commits",
+              "host": ["{{base_url}}"],
+              "path": ["github", "commits"]
+            },
+            "description": "Retrieve recent repository commits with linked BugFlow issue keys."
+          }
+        },
+        {
+          "name": "3.5 Link Commit to Issue (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"commitSha\": \"f8d21b409e51c89240bc134d19760a92bfae1011\",\n  \"commitMessage\": \"fix(payment): prevent concurrent debit on timeout [BUG-001]\",\n  \"commitAuthor\": \"Dev Contributor <dev@bugflow.io>\",\n  \"commitUrl\": \"https://github.com/bugflow-org/bugflow-platform/commit/f8d21b409e51c89240bc134d19760a92bfae1011\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/issues/{{issue_id}}/commits",
+              "host": ["{{base_url}}"],
+              "path": ["issues", "{{issue_id}}", "commits"]
+            },
+            "description": "Link a GitHub commit reference to a specific BugFlow issue."
+          }
+        },
+        {
+          "name": "3.6 GitHub Webhook Receiver (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-GitHub-Event",
+                "value": "push"
+              },
+              {
+                "key": "X-GitHub-Delivery",
+                "value": "deliv-postman-test-101"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ref\": \"refs/heads/main\",\n  \"commits\": [\n    {\n      \"id\": \"c9284fa012d93e8712b05612acde9410ef719082\",\n      \"message\": \"fix(checkout): resolve transaction deadlock [BUG-001]\",\n      \"author\": {\n        \"name\": \"Sarah Jenkins\"\n      },\n      \"url\": \"https://github.com/bugflow-org/bugflow-platform/commit/c9284fa012d93e8712b05612acde9410ef719082\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/github/webhook",
+              "host": ["{{base_url}}"],
+              "path": ["github", "webhook"]
+            },
+            "description": "Simulate a GitHub push webhook event. Matches issue keys, links commits, and logs sync audit history."
+          }
+        },
+        {
+          "name": "3.7 Get Synchronization Audit History (GET)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/github/sync-history",
+              "host": ["{{base_url}}"],
+              "path": ["github", "sync-history"]
+            },
+            "description": "Retrieve CI/CD and webhook synchronization audit history log."
+          }
+        }
+      ]
+    }
+  ]
+}
+

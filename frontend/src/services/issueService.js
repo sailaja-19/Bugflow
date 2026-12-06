@@ -5,6 +5,10 @@ export const issueService = {
     const res = await api.get('/issues', { params });
     return res.data;
   },
+  getPaginated: async (params = {}) => {
+    const res = await api.get('/issues', { params: { ...params, paginated: 1 } });
+    return res.data;
+  },
   getById: async (id) => {
     const res = await api.get(`/issues/${id}`);
     return res.data;
@@ -25,8 +29,8 @@ export const issueService = {
     const res = await api.delete(`/issues/${id}`);
     return res.data;
   },
-  updateStatus: async (id, status, resolutionNotes = null) => {
-    const payload = { status };
+  updateStatus: async (id, status, resolutionNotes = null, autoTransition = true) => {
+    const payload = { status, autoTransition };
     if (resolutionNotes) payload.resolutionNotes = resolutionNotes;
     const res = await api.patch(`/issues/${id}/status`, payload);
     return res.data;
@@ -37,6 +41,10 @@ export const issueService = {
   },
   getPriorityAdvice: async (data) => {
     const res = await api.post('/issues/priority-advisor', data);
+    return res.data;
+  },
+  getProjectIssues: async (projectId) => {
+    const res = await api.get(`/projects/${projectId}/issues`);
     return res.data;
   },
 };

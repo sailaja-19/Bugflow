@@ -1,3 +1,4 @@
+import os
 import pytest
 from app import create_app
 from extensions import db
@@ -6,6 +7,9 @@ from models.project import Project
 from models.issue import Issue
 from models.workflow_state import WorkflowState
 from services.dashboard_service import DashboardService
+
+ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'admin@.in')
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'admin@123')
 
 @pytest.fixture
 def client():
@@ -30,8 +34,8 @@ def test_login_and_dashboard_pages(client):
 
     # 2. Login with seed admin credentials
     login_res = client.post('/login', data={
-        'email': 'admin@bugflow.com',
-        'password': 'password123'
+        'email': ADMIN_EMAIL,
+        'password': ADMIN_PASSWORD
     }, follow_redirects=True)
     assert login_res.status_code == 200
     assert b"Dashboard" in login_res.data
@@ -46,7 +50,7 @@ def test_login_and_dashboard_pages(client):
 def test_projects_crud(client):
     """Verify projects list, detail, and creation."""
     # Authenticate
-    client.post('/login', data={'email': 'admin@bugflow.com', 'password': 'password123'})
+    client.post('/login', data={'email': ADMIN_EMAIL, 'password': ADMIN_PASSWORD})
 
     # List projects
     res = client.get('/projects')
@@ -64,7 +68,7 @@ def test_projects_crud(client):
 def test_issues_crud_and_status_update(client):
     """Verify issues list, create, update, and status change."""
     # Authenticate
-    client.post('/login', data={'email': 'admin@bugflow.com', 'password': 'password123'})
+    client.post('/login', data={'email': ADMIN_EMAIL, 'password': ADMIN_PASSWORD})
 
     # List issues
     res = client.get('/issues')
@@ -73,46 +77,46 @@ def test_issues_crud_and_status_update(client):
 
     # Find project and user
     project = Project.query.first()
-    user = User.query.filter_by(email='admin@bugflow.com').first()
+    user = User.query.filter_by(email=ADMIN_EMAIL).first()
     assert project is not None
     assert user is not None
 
     # Create issue
     res_create = client.post('/issues/create', data={
-        'title': 'Automated Test Defect XYZ',
-        'description': 'Verified by pytest live suite',
+        'issue_key': 'VERIFY-999',
+        'title': 'Automated Verification Defect',
+        'description': 'Created to verify full database schema integrity',
         'issue_type': 'BUG',
         'severity': 'HIGH',
         'priority': 'HIGH',
         'project_id': project.id,
-        'assigned_to': user.id,
-        'status': 'OPEN'
+        'assigned_to': user.id
     }, follow_redirects=True)
     assert res_create.status_code == 200
-    assert b"Automated Test Defect XYZ" in res_create.data
+    assert b"VERIFY-999" in res_create.data
 
-    # Fetch created issue ID
-    created_issue = Issue.query.filter_by(title='Automated Test Defect XYZ').first()
+    # Verify issue appears in database
+    created_issue = Issue.query.filter_by(issue_key='VERIFY-999').first()
     assert created_issue is not None
+    assert created_issue.title == 'Automated Verification Defect'
     issue_id = created_issue.id
 
-    # Update status to IN_PROGRESS via POST
-    res_status = client.post(f'/issues/{issue_id}/status', data={
+    # Update issue status to IN_PROGRESS
+    res_update = client.post(f'/issues/{issue_id}/status', data={
         'status': 'IN_PROGRESS'
     }, follow_redirects=True)
-    assert res_status.status_code == 200
+    assert res_update.status_code == 200
 
-    # Verify updated status from database
-    db.session.expire_all()
-    updated_issue = db.session.get(Issue, issue_id)
-    assert updated_issue.status == 'IN_PROGRESS'
+    # Verify status in database
+    db.session.refresh(created_issue)
+    assert created_issue.status == 'IN_PROGRESS'
 
     # Clean up test defect
     client.post(f'/issues/{issue_id}/delete', follow_redirects=True)
 
 def test_database_and_reports_pages(client):
     """Verify database health page and reports analytics."""
-    client.post('/login', data={'email': 'admin@bugflow.com', 'password': 'password123'})
+    client.post('/login', data={'email': ADMIN_EMAIL, 'password': ADMIN_PASSWORD})
 
     # Database viewer
     db_res = client.get('/database')

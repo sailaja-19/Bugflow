@@ -9,6 +9,7 @@ class Project(db.Model):
     description = db.Column(db.Text)
     created_date = db.Column(db.Date, default=date.today)
     created_by = db.Column(db.BigInteger, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    kloc = db.Column(db.Float, nullable=True, default=None)  # Software size in KLOC for Defect Density metric
 
     # Relationships
     creator = db.relationship('User', back_populates='created_projects', foreign_keys=[created_by])
@@ -39,6 +40,7 @@ class Project(db.Model):
             'openIssuesCount': self.open_issues_count,
             'resolvedIssuesCount': self.resolved_issues_count,
             'issueCount': self.total_issues_count,
+            'kloc': self.kloc,
         }
 
     def __repr__(self):

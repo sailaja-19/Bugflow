@@ -6,6 +6,7 @@ from models.sprint import Sprint
 from models.comment import Comment
 from models.attachment import Attachment
 from models.activity import IssueActivity
+from models.github import GitHubConfig, GitHubCommit, GitHubSyncEvent
 
 __all__ = [
     'User',
@@ -15,5 +16,8 @@ __all__ = [
     'Sprint',
     'Comment',
     'Attachment',
-    'IssueActivity'
+    'IssueActivity',
+    'GitHubConfig',
+    'GitHubCommit',
+    'GitHubSyncEvent',
 ]

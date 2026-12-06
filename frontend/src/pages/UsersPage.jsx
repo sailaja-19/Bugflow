@@ -3,14 +3,19 @@ import { Plus, Search, RefreshCw, Users, Shield, Edit3, Trash2 } from 'lucide-re
 import { userService } from '../services/userService';
 import UserFormModal from '../components/UserFormModal';
 import Modal from '../components/Modal';
+import { useAuth } from '../context/AuthContext';
 
 export default function UsersPage({ onShowToast }) {
+  const { hasRole } = useAuth();
+  const isAdmin = hasRole('ADMIN');
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
 
   const loadUsers = async () => {
     setLoading(true);
@@ -41,6 +46,7 @@ export default function UsersPage({ onShowToast }) {
       loadUsers();
     } catch (err) {
       if (onShowToast) onShowToast(err.message, 'error');
+      throw err;
     }
   };
 
@@ -67,7 +73,7 @@ export default function UsersPage({ onShowToast }) {
   };
 
   const formatDate = (dateStr) => {
-    if (!dateStr) return 'Apr 27, 2025';
+    if (!dateStr) return '—';
     try {
       return new Intl.DateTimeFormat('en-US', {
         month: 'short',
@@ -85,6 +91,10 @@ export default function UsersPage({ onShowToast }) {
     u.role.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedUsers = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
@@ -98,13 +108,15 @@ export default function UsersPage({ onShowToast }) {
         </div>
 
         <div style={{ display: 'flex', gap: 12 }}>
-          <button
-            onClick={() => { setEditingUser(null); setModalOpen(true); }}
-            className="btn btn-primary"
-          >
-            <Plus size={16} />
-            <span>Add User</span>
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => { setEditingUser(null); setModalOpen(true); }}
+              className="btn btn-primary"
+            >
+              <Plus size={16} />
+              <span>Add User</span>
+            </button>
+          )}
           <button onClick={loadUsers} disabled={loading} className="btn btn-outline">
             <RefreshCw size={16} className={loading ? 'spin' : ''} />
           </button>
@@ -164,7 +176,7 @@ export default function UsersPage({ onShowToast }) {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((u) => (
+              {paginatedUsers.map((u) => (
                 <tr key={u.id}>
                   <td style={{ color: '#64748b', fontWeight: 600 }}>{u.id}</td>
                   <td style={{ fontWeight: 600 }}>{u.name}</td>
@@ -190,25 +202,39 @@ export default function UsersPage({ onShowToast }) {
                   </td>
                   <td style={{ color: '#64748b' }}>{formatDate(u.createdAt)}</td>
                   <td>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button
-                        onClick={() => { setEditingUser(u); setModalOpen(true); }}
-                        className="btn btn-sm btn-edit"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => setDeleteConfirm(u)}
-                        className="btn btn-sm btn-delete"
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    {isAdmin ? (
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button
+                          onClick={() => { setEditingUser(u); setModalOpen(true); }}
+                          className="btn btn-sm btn-edit"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => setDeleteConfirm(u)}
+                          className="btn btn-sm btn-delete"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    ) : (
+                      <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Read-only</span>
+                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {filtered.length > pageSize && (
+            <div className="pagination-bar">
+              <span>Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} of {filtered.length} users</span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button type="button" className="btn btn-outline btn-sm" disabled={safePage <= 1} onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}>Previous</button>
+                <span style={{ padding: '4px 10px', fontWeight: 700 }}>Page {safePage} / {totalPages}</span>
+                <button type="button" className="btn btn-outline btn-sm" disabled={safePage >= totalPages} onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}>Next</button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

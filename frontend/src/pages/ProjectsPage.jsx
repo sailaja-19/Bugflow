@@ -4,8 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { projectService } from '../services/projectService';
 import ProjectFormModal from '../components/ProjectFormModal';
 import Modal from '../components/Modal';
+import { useAuth } from '../context/AuthContext';
 
 export default function ProjectsPage({ onShowToast }) {
+  const { hasRole } = useAuth();
+  const canManageProjects = hasRole('ADMIN', 'PROJECT_MANAGER');
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -43,6 +46,7 @@ export default function ProjectsPage({ onShowToast }) {
       loadProjects();
     } catch (err) {
       if (onShowToast) onShowToast(err.message, 'error');
+      throw err;
     }
   };
 
@@ -76,13 +80,15 @@ export default function ProjectsPage({ onShowToast }) {
         </div>
 
         <div style={{ display: 'flex', gap: 12 }}>
-          <button
-            onClick={() => { setEditingProject(null); setModalOpen(true); }}
-            className="btn btn-primary"
-          >
-            <Plus size={16} />
-            <span>Create Project</span>
-          </button>
+          {canManageProjects && (
+            <button
+              onClick={() => { setEditingProject(null); setModalOpen(true); }}
+              className="btn btn-primary"
+            >
+              <Plus size={16} />
+              <span>Create Project</span>
+            </button>
+          )}
           <button onClick={loadProjects} disabled={loading} className="btn btn-outline">
             <RefreshCw size={16} className={loading ? 'spin' : ''} />
           </button>
@@ -123,7 +129,7 @@ export default function ProjectsPage({ onShowToast }) {
                     width: 34,
                     height: 34,
                     borderRadius: 8,
-                    backgroundColor: 'rgba(49, 94, 251, 0.15)',
+                    backgroundColor: 'rgba(13, 148, 136, 0.12)',
                     color: 'var(--color-primary)',
                     display: 'flex',
                     alignItems: 'center',
@@ -131,32 +137,62 @@ export default function ProjectsPage({ onShowToast }) {
                   }}>
                     <FolderKanban size={18} />
                   </div>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    {project.name}
-                  </h3>
+                  <div>
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                      {project.name}
+                    </h3>
+                    {project.status && (
+                      <span
+                        className="badge"
+                        style={{
+                          fontSize: '0.72rem',
+                          padding: '2px 8px',
+                          marginTop: 4,
+                          display: 'inline-block',
+                          backgroundColor:
+                            project.status === 'ACTIVE'
+                              ? 'rgba(13, 148, 136, 0.12)'
+                              : project.status === 'COMPLETED'
+                                ? 'rgba(16, 185, 129, 0.12)'
+                                : 'rgba(212, 175, 55, 0.12)',
+                          color:
+                            project.status === 'ACTIVE'
+                              ? '#0d9488'
+                              : project.status === 'COMPLETED'
+                                ? '#059669'
+                                : '#b45309',
+                          borderColor: 'currentColor',
+                        }}
+                      >
+                        {project.status}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div style={{ display: 'flex', gap: 4 }}>
-                  <button
-                    onClick={() => { setEditingProject(project); setModalOpen(true); }}
-                    className="btn btn-outline btn-sm"
-                    style={{ padding: 5 }}
-                    title="Edit project"
-                  >
-                    <Edit3 size={14} />
-                  </button>
-                  <button
-                    onClick={() => setDeleteConfirm(project)}
-                    className="btn btn-outline btn-sm"
-                    style={{ padding: 5, color: '#ef4444' }}
-                    title="Delete project"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
+                {canManageProjects && (
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    <button
+                      onClick={() => { setEditingProject(project); setModalOpen(true); }}
+                      className="btn btn-outline btn-sm"
+                      style={{ padding: 5 }}
+                      title="Edit project"
+                    >
+                      <Edit3 size={14} />
+                    </button>
+                    <button
+                      onClick={() => setDeleteConfirm(project)}
+                      className="btn btn-outline btn-sm"
+                      style={{ padding: 5, color: '#ef4444' }}
+                      title="Delete project"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="card-body" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                <p style={{ color: '#475569', fontSize: '0.9rem', marginBottom: 16, lineHeight: 1.5 }}>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: 16, lineHeight: 1.5 }}>
                   {project.description || 'No description provided.'}
                 </p>
 
@@ -165,33 +201,51 @@ export default function ProjectsPage({ onShowToast }) {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   paddingTop: 14,
-                  borderTop: '1px solid #e2e8f0',
+                  borderTop: '1px solid var(--border-color)',
                   fontSize: '0.85rem',
                 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#64748b' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)' }}>
                     <Calendar size={14} />
-                    <span>{project.createdDate || 'Apr 26, 2025'}</span>
+                    <span>{project.createdDate || 'Recently added'}</span>
                   </div>
 
-                  <button
-                    onClick={() => navigate(`/issues?projectId=${project.id}`)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      background: '#eff6ff',
-                      color: '#2563eb',
-                      border: '1px solid #dbeafe',
-                      padding: '4px 10px',
-                      borderRadius: 999,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      fontSize: '0.8rem',
-                    }}
-                  >
-                    <Bug size={13} />
-                    <span>{project.issueCount ?? 0} Issues</span>
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    {project.kloc ? (
+                      <span
+                        className="badge"
+                        style={{
+                          fontSize: '0.72rem',
+                          padding: '2px 8px',
+                          backgroundColor: 'rgba(212, 175, 55, 0.12)',
+                          color: '#b45309',
+                          border: '1px solid rgba(212, 175, 55, 0.3)',
+                        }}
+                        title={`Size: ${project.kloc} KLOC | Defect Density: ${((project.issueCount ?? 0) / project.kloc).toFixed(2)} defects/KLOC`}
+                      >
+                        {project.kloc} KLOC ({((project.issueCount ?? 0) / project.kloc).toFixed(1)} def/KLOC)
+                      </span>
+                    ) : null}
+
+                    <button
+                      onClick={() => navigate(`/issues?projectId=${project.id}`)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        background: 'rgba(13, 148, 136, 0.1)',
+                        color: 'var(--color-primary)',
+                        border: '1px solid rgba(13, 148, 136, 0.25)',
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        fontSize: '0.8rem',
+                      }}
+                    >
+                      <Bug size={13} />
+                      <span>{project.issueCount ?? 0} Issues</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

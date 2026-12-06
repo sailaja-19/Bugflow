@@ -1,5 +1,15 @@
 import React from 'react';
-import { FileText, AlertCircle, Clock, CheckCircle2, Layers } from 'lucide-react';
+import {
+  FileText,
+  AlertCircle,
+  Clock,
+  CheckCircle2,
+  CheckCheck,
+  Hourglass,
+  Layers,
+  FolderGit2,
+  TrendingUp,
+} from 'lucide-react';
 
 export default function MetricCard({ type, label, value }) {
   const getStyle = () => {
@@ -23,6 +33,21 @@ export default function MetricCard({ type, label, value }) {
         return {
           iconClass: 'green',
           Icon: CheckCircle2,
+        };
+      case 'closed':
+        return {
+          iconClass: 'purple',
+          Icon: CheckCheck,
+        };
+      case 'pending':
+        return {
+          iconClass: 'amber',
+          Icon: Hourglass,
+        };
+      case 'projects':
+        return {
+          iconClass: 'blue',
+          Icon: FolderGit2,
         };
       case 'sprint':
         return {

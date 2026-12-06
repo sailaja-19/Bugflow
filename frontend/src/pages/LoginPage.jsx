@@ -41,18 +41,22 @@ export default function LoginPage({ onShowToast }) {
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    if (!email || !password) {
+    const trimmedEmail = email ? email.trim() : '';
+    const cleanPassword = password || '';
+
+    if (!trimmedEmail || !cleanPassword) {
       setError('Please enter your email and password.');
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      await login(email, password, rememberMe);
-      if (onShowToast) onShowToast('Welcome back to BugPass!', 'success');
+      await login(trimmedEmail, cleanPassword, rememberMe);
+      if (onShowToast) onShowToast('Welcome back to BugFlow!', 'success');
       navigate('/dashboard');
     } catch (err) {
-      setError(err.message || 'Invalid credentials or unable to reach backend.');
+      const msg = err.message || 'Invalid email or password. Please try again.';
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -307,7 +311,7 @@ export default function LoginPage({ onShowToast }) {
                 Welcome Back
               </h2>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-                Sign in to your BugPass workspace to continue.
+                Sign in to your BugFlow workspace to continue.
               </p>
             </div>
 
@@ -326,7 +330,7 @@ export default function LoginPage({ onShowToast }) {
               </div>
             )}
 
-            <form onSubmit={handleLogin}>
+            <form onSubmit={handleLogin} noValidate>
               <div className="form-group">
                 <label className="form-label" htmlFor="login-email">Email Address</label>
                 <div style={{ position: 'relative' }}>
@@ -342,7 +346,9 @@ export default function LoginPage({ onShowToast }) {
                   </div>
                   <input
                     id="login-email"
-                    type="email"
+                    type="text"
+                    inputMode="email"
+                    autoComplete="username"
                     className="form-input"
                     style={{ paddingLeft: 42 }}
                     placeholder="name@company.com"
@@ -486,7 +492,7 @@ export default function LoginPage({ onShowToast }) {
       <Modal
         isOpen={registerOpen}
         onClose={() => setRegisterOpen(false)}
-        title="Create a BugPass Account"
+        title="Create a BugFlow Account"
       >
         <form onSubmit={handleRegister}>
           <div className="modal-body">

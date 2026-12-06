@@ -1,8 +1,16 @@
 import api from './api';
 
 export const userService = {
-  getAll: async () => {
-    const res = await api.get('/users');
+  getAll: async (params = {}) => {
+    const res = await api.get('/users', { params });
+    return res.data;
+  },
+  getAssignees: async () => {
+    const res = await api.get('/users/assignees');
+    return res.data;
+  },
+  getDevelopers: async () => {
+    const res = await api.get('/users/developers');
     return res.data;
   },
   getById: async (id) => {

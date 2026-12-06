@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authService } from '../services/authService';
 
 const AuthContext = createContext(null);
@@ -8,19 +8,34 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(() => authService.getToken());
   const [loading, setLoading] = useState(false);
 
+  const logout = useCallback(() => {
+    authService.logout();
+    setToken(null);
+    setUser(null);
+  }, []);
+
   useEffect(() => {
-    // If we have a token, optionally refresh user profile
+    const onUnauthorized = () => {
+      logout();
+    };
+    window.addEventListener('bugflow-unauthorized', onUnauthorized);
+    return () => window.removeEventListener('bugflow-unauthorized', onUnauthorized);
+  }, [logout]);
+
+  useEffect(() => {
     if (token) {
       authService.getCurrentUser()
         .then((userData) => {
           setUser(userData);
           localStorage.setItem('bugflow_user', JSON.stringify(userData));
         })
-        .catch(() => {
-          // Keep stored user if offline or token still cached
+        .catch((err) => {
+          if (err?.status === 401) {
+            logout();
+          }
         });
     }
-  }, [token]);
+  }, [token, logout]);
 
   const login = async (email, password, rememberMe = false) => {
     setLoading(true);
@@ -43,10 +58,13 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
-    authService.logout();
-    setToken(null);
-    setUser(null);
+  const updateProfile = async (profileData) => {
+    const res = await authService.updateProfile(profileData);
+    if (res?.user) {
+      setUser(res.user);
+      localStorage.setItem('bugflow_user', JSON.stringify(res.user));
+    }
+    return res;
   };
 
   const hasRole = (...roles) => {
@@ -62,6 +80,7 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    updateProfile,
     hasRole,
     isAdmin: () => hasRole('ADMIN'),
     isPM: () => hasRole('PROJECT_MANAGER', 'ADMIN'),

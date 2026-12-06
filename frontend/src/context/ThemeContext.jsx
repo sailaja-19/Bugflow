@@ -4,15 +4,14 @@ const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem('bugpass_theme');
+    const saved = localStorage.getItem('bugflow_theme') || localStorage.getItem('bugpass_theme');
     if (saved) return saved;
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light';
+    return 'light';
   });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('bugflow_theme', theme);
     localStorage.setItem('bugpass_theme', theme);
   }, [theme]);
 

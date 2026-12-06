@@ -70,7 +70,7 @@ npm run dev
 
 | Role | Email | Password |
 |---|---|---|
-| **Administrator** | `admin@bugflow.com` | `password123` |
+| **Administrator** | `admin@mail.com` | Set via `ADMIN_PASSWORD` env var (or auto-generated on startup) |
 | **Project Manager** | `arun@bugflow.com` | `password123` |
 | **Developer** | `ravi@bugflow.com` | `password123` |
 | **Tester** | `priya@bugflow.com` | `password123` |

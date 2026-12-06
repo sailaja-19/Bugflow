@@ -13,7 +13,9 @@ import {
   FolderKanban,
   User,
   Trash2,
-  ListPlus
+  ListPlus,
+  Edit3,
+  MinusCircle
 } from 'lucide-react';
 import { sprintService } from '../services/sprintService';
 import { projectService } from '../services/projectService';
@@ -22,8 +24,11 @@ import StatusBadge from '../components/StatusBadge';
 import PriorityBadge from '../components/PriorityBadge';
 import IssueDetailModal from '../components/IssueDetailModal';
 import Modal from '../components/Modal';
+import { useAuth } from '../context/AuthContext';
 
 export default function SprintsPage({ onShowToast }) {
+  const { hasRole } = useAuth();
+  const canManageSprints = hasRole('ADMIN', 'PROJECT_MANAGER');
   const [sprints, setSprints] = useState([]);
   const [selectedSprintId, setSelectedSprintId] = useState('');
   const [selectedSprint, setSelectedSprint] = useState(null);
@@ -40,6 +45,7 @@ export default function SprintsPage({ onShowToast }) {
 
   // Modals
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
   const [detailIssueId, setDetailIssueId] = useState(null);
   const [sprintFormData, setSprintFormData] = useState({
     name: '',
@@ -49,6 +55,54 @@ export default function SprintsPage({ onShowToast }) {
     projectId: '',
     status: 'PLANNED',
   });
+  const [editFormData, setEditFormData] = useState({
+    name: '',
+    goal: '',
+    startDate: '',
+    endDate: '',
+    status: 'PLANNED',
+  });
+
+  const openEditModal = () => {
+    if (!selectedSprint) return;
+    setEditFormData({
+      name: selectedSprint.name || '',
+      goal: selectedSprint.goal || '',
+      startDate: selectedSprint.startDate || '',
+      endDate: selectedSprint.endDate || '',
+      status: selectedSprint.status || 'PLANNED',
+    });
+    setEditModalOpen(true);
+  };
+
+  const handleEditSprint = async (e) => {
+    e.preventDefault();
+    if (!selectedSprint) return;
+    if (!editFormData.name.trim()) {
+      if (onShowToast) onShowToast('Sprint name is required', 'error');
+      return;
+    }
+
+    try {
+      await sprintService.update(selectedSprint.id, editFormData);
+      if (onShowToast) onShowToast(`Sprint "${editFormData.name}" updated successfully`, 'success');
+      setEditModalOpen(false);
+      await loadAll();
+    } catch (err) {
+      if (onShowToast) onShowToast(err.message || 'Failed to update sprint', 'error');
+    }
+  };
+
+  const handleRemoveFromSprint = async (issueId) => {
+    if (!selectedSprintId) return;
+    try {
+      await sprintService.removeIssue(selectedSprintId, issueId);
+      if (onShowToast) onShowToast('Issue moved back to product backlog', 'success');
+      await loadSprintBoard(selectedSprintId);
+    } catch (err) {
+      if (onShowToast) onShowToast(err.message || 'Failed to remove issue from sprint', 'error');
+    }
+  };
 
   const loadAll = async () => {
     setLoading(true);
@@ -188,7 +242,7 @@ export default function SprintsPage({ onShowToast }) {
   ];
 
   return (
-    <div className="page-container" style={{ padding: '24px', maxWidth: '1440px', margin: '0 auto' }}>
+    <div className="page-container" style={{ width: '100%' }}>
       {/* Page Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
         <div>
@@ -200,11 +254,13 @@ export default function SprintsPage({ onShowToast }) {
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button className="btn btn-primary" onClick={() => setCreateModalOpen(true)}>
-            <Plus size={16} /> Create Sprint
-          </button>
-        </div>
+        {canManageSprints && (
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button className="btn btn-primary" onClick={() => setCreateModalOpen(true)}>
+              <Plus size={16} /> Create Sprint
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Sprint Selection and Overview Controls */}
@@ -252,7 +308,7 @@ export default function SprintsPage({ onShowToast }) {
                 {selectedSprint.displayStatus}
               </span>
 
-              {selectedSprint.status === 'PLANNED' && (
+              {canManageSprints && selectedSprint.status === 'PLANNED' && (
                 <button
                   className="btn btn-secondary"
                   onClick={() => handleStatusChange(selectedSprint.id, 'ACTIVE')}
@@ -262,7 +318,7 @@ export default function SprintsPage({ onShowToast }) {
                 </button>
               )}
 
-              {selectedSprint.status === 'ACTIVE' && (
+              {canManageSprints && selectedSprint.status === 'ACTIVE' && (
                 <button
                   className="btn btn-secondary"
                   onClick={() => handleStatusChange(selectedSprint.id, 'COMPLETED')}
@@ -272,14 +328,27 @@ export default function SprintsPage({ onShowToast }) {
                 </button>
               )}
 
-              <button
-                className="btn btn-secondary"
-                onClick={() => handleDeleteSprint(selectedSprint.id)}
-                title="Delete sprint"
-                style={{ padding: '6px 10px', color: '#dc2626' }}
-              >
-                <Trash2 size={15} />
-              </button>
+              {canManageSprints && (
+                <>
+                  <button
+                    className="btn btn-secondary"
+                    onClick={openEditModal}
+                    title="Edit sprint details"
+                    style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', fontSize: '0.82rem' }}
+                  >
+                    <Edit3 size={14} /> Edit Sprint
+                  </button>
+
+                  <button
+                    className="btn btn-secondary"
+                    onClick={() => handleDeleteSprint(selectedSprint.id)}
+                    title="Delete sprint"
+                    style={{ padding: '6px 10px', color: '#dc2626' }}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -426,10 +495,10 @@ export default function SprintsPage({ onShowToast }) {
                           <span>{iss.storyPoints || 1} pts</span>
                         </div>
 
-                        {/* Quick permitted transition buttons */}
-                        {iss.allowedTransitions && iss.allowedTransitions.length > 0 && (
-                          <div style={{ marginTop: 8, paddingTop: 6, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                            {iss.allowedTransitions.map((target) => (
+                        {/* Quick permitted transition buttons & Remove to Backlog */}
+                        <div style={{ marginTop: 8, paddingTop: 6, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                            {iss.allowedTransitions && iss.allowedTransitions.map((target) => (
                               <button
                                 key={target}
                                 onClick={(e) => {
@@ -451,7 +520,32 @@ export default function SprintsPage({ onShowToast }) {
                               </button>
                             ))}
                           </div>
-                        )}
+                          {canManageSprints && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRemoveFromSprint(iss.id);
+                              }}
+                              title="Remove from sprint to backlog"
+                              style={{
+                                padding: '3px 6px',
+                                fontSize: '0.68rem',
+                                fontWeight: 600,
+                                backgroundColor: '#fef2f2',
+                                border: '1px solid #fecaca',
+                                borderRadius: 4,
+                                color: '#dc2626',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 3,
+                              }}
+                            >
+                              <MinusCircle size={10} /> Backlog
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))
                   )}
@@ -530,7 +624,7 @@ export default function SprintsPage({ onShowToast }) {
                     <td><PriorityBadge priority={iss.priority} /></td>
                     <td><StatusBadge status={iss.status} /></td>
                     <td>
-                      {selectedSprintId ? (
+                      {canManageSprints && selectedSprintId ? (
                         <button
                           className="btn btn-secondary"
                           style={{ padding: '4px 10px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: 4 }}
@@ -625,6 +719,85 @@ export default function SprintsPage({ onShowToast }) {
             </button>
             <button type="submit" className="btn btn-primary">
               Create Sprint
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Sprint Modal */}
+      <Modal
+        isOpen={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        title="Edit Sprint Details"
+      >
+        <form onSubmit={handleEditSprint}>
+          <div className="modal-body">
+            <div className="form-group">
+              <label className="form-label">Sprint Name *</label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="e.g. Sprint 3 - Checkout & Performance"
+                value={editFormData.name}
+                onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Sprint Goal</label>
+              <textarea
+                className="textarea-field"
+                rows="2"
+                placeholder="What is the objective of this development cycle?"
+                value={editFormData.goal}
+                onChange={(e) => setEditFormData({ ...editFormData, goal: e.target.value })}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Status</label>
+              <select
+                className="select-field"
+                value={editFormData.status}
+                onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value })}
+              >
+                <option value="PLANNED">Planned</option>
+                <option value="ACTIVE">Active (In Progress)</option>
+                <option value="COMPLETED">Completed</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
+            </div>
+
+            <div className="form-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div className="form-group">
+                <label className="form-label">Start Date</label>
+                <input
+                  type="date"
+                  className="input-field"
+                  value={editFormData.startDate}
+                  onChange={(e) => setEditFormData({ ...editFormData, startDate: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">End Date</label>
+                <input
+                  type="date"
+                  className="input-field"
+                  value={editFormData.endDate}
+                  onChange={(e) => setEditFormData({ ...editFormData, endDate: e.target.value })}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="modal-footer">
+            <button type="button" className="btn btn-secondary" onClick={() => setEditModalOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-primary">
+              Save Changes
             </button>
           </div>
         </form>

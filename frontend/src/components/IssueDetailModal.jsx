@@ -16,7 +16,10 @@ import {
   User,
   Layers,
   Calendar,
-  AlertCircle
+  AlertCircle,
+  GitCommit,
+  ExternalLink,
+  Plus,
 } from 'lucide-react';
 import StatusBadge from './StatusBadge';
 import PriorityBadge from './PriorityBadge';
@@ -24,12 +27,18 @@ import { issueService } from '../services/issueService';
 import { commentService } from '../services/commentService';
 import { attachmentService } from '../services/attachmentService';
 import { activityService } from '../services/activityService';
+import { githubService } from '../services/githubService';
+import { authService } from '../services/authService';
+import { userService } from '../services/userService';
 import { useAuth } from '../context/AuthContext';
 
 export default function IssueDetailModal({ isOpen, onClose, issueId, onIssueUpdated, onShowToast }) {
-  const { user } = useAuth();
+  const { hasRole } = useAuth();
+  const canAssignDeveloper = hasRole('ADMIN', 'PROJECT_MANAGER');
   const [activeTab, setActiveTab] = useState('overview'); // overview, comments, attachments, timeline
   const [issue, setIssue] = useState(null);
+  const [developers, setDevelopers] = useState([]);
+  const [assigningDev, setAssigningDev] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Comments state
@@ -51,20 +60,28 @@ export default function IssueDetailModal({ isOpen, onClose, issueId, onIssueUpda
   const [transitionLoading, setTransitionLoading] = useState(false);
   const [resolutionNotes, setResolutionNotes] = useState('');
 
+  // GitHub Commits state (Milestone 3 Day 5)
+  const [githubCommits, setGithubCommits] = useState([]);
+  const [linkCommitOpen, setLinkCommitOpen] = useState(false);
+  const [commitForm, setCommitForm] = useState({ sha: '', message: '', author: '', url: '' });
+  const [linkingCommit, setLinkingCommit] = useState(false);
+
   const loadIssueData = async () => {
     if (!issueId) return;
     setLoading(true);
     try {
-      const [issueData, commentData, attachmentData, activityData] = await Promise.all([
+      const [issueData, commentData, attachmentData, activityData, commitsData] = await Promise.all([
         issueService.getById(issueId),
         commentService.getByIssueId(issueId),
         attachmentService.getByIssueId(issueId),
         activityService.getByIssueId(issueId),
+        githubService.getIssueCommits(issueId).catch(() => []),
       ]);
       setIssue(issueData);
       setComments(commentData);
       setAttachments(attachmentData);
       setActivities(activityData);
+      setGithubCommits(commitsData || []);
       setTransitionError(null);
     } catch (err) {
       if (onShowToast) onShowToast(err.message || 'Failed to load issue details', 'error');
@@ -76,10 +93,38 @@ export default function IssueDetailModal({ isOpen, onClose, issueId, onIssueUpda
   useEffect(() => {
     if (isOpen && issueId) {
       loadIssueData();
+      if (canAssignDeveloper) {
+        userService.getDevelopers().then(setDevelopers).catch(() => setDevelopers([]));
+      }
     }
-  }, [isOpen, issueId]);
+  }, [isOpen, issueId, canAssignDeveloper]);
 
   if (!isOpen) return null;
+
+  const handleAssigneeChange = async (e) => {
+    const rawVal = e.target.value;
+    const nextDevId = rawVal ? Number(rawVal) : null;
+    setAssigningDev(true);
+    try {
+      const updated = await issueService.assignDeveloper(issue.id, nextDevId);
+      setIssue(updated);
+      const updatedActivities = await activityService.getByIssueId(issue.id);
+      setActivities(updatedActivities);
+      if (onShowToast) {
+        onShowToast(
+          updated.assignedTo?.name
+            ? `Assigned ${issue.issueKey} to ${updated.assignedTo.name}`
+            : `${issue.issueKey} marked Unassigned`,
+          'success'
+        );
+      }
+      if (onIssueUpdated) onIssueUpdated();
+    } catch (err) {
+      if (onShowToast) onShowToast(err.message || 'Failed to update developer assignment', 'error');
+    } finally {
+      setAssigningDev(false);
+    }
+  };
 
   const handleStatusTransition = async (targetStatus) => {
     setTransitionLoading(true);
@@ -95,6 +140,37 @@ export default function IssueDetailModal({ isOpen, onClose, issueId, onIssueUpda
       if (onShowToast) onShowToast(err.message, 'error');
     } finally {
       setTransitionLoading(false);
+    }
+  };
+
+  const handleLinkCommit = async (e) => {
+    e.preventDefault();
+    if (!commitForm.sha.trim() || !commitForm.message.trim()) return;
+    setLinkingCommit(true);
+    try {
+      await githubService.linkCommit(issue.id, commitForm);
+      if (onShowToast) onShowToast('GitHub commit linked successfully', 'success');
+      setCommitForm({ sha: '', message: '', author: '', url: '' });
+      setLinkCommitOpen(false);
+      const updatedCommits = await githubService.getIssueCommits(issue.id);
+      setGithubCommits(updatedCommits);
+      if (onIssueUpdated) onIssueUpdated();
+    } catch (err) {
+      if (onShowToast) onShowToast(err.message || 'Failed to link commit', 'error');
+    } finally {
+      setLinkingCommit(false);
+    }
+  };
+
+  const handleUnlinkCommit = async (commitId) => {
+    try {
+      await githubService.unlinkCommit(issue.id, commitId);
+      if (onShowToast) onShowToast('Commit unlinked', 'success');
+      const updatedCommits = await githubService.getIssueCommits(issue.id);
+      setGithubCommits(updatedCommits);
+      if (onIssueUpdated) onIssueUpdated();
+    } catch (err) {
+      if (onShowToast) onShowToast(err.message || 'Failed to unlink commit', 'error');
     }
   };
 
@@ -269,6 +345,25 @@ export default function IssueDetailModal({ isOpen, onClose, issueId, onIssueUpda
           >
             <History size={16} /> Activity Timeline ({activities.length})
           </button>
+
+          <button
+            onClick={() => setActiveTab('github')}
+            style={{
+              padding: '12px 14px',
+              border: 'none',
+              background: 'none',
+              cursor: 'pointer',
+              fontWeight: activeTab === 'github' ? 700 : 500,
+              color: activeTab === 'github' ? 'var(--primary)' : 'var(--text-muted)',
+              borderBottom: activeTab === 'github' ? '2px solid var(--primary)' : '2px solid transparent',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: '0.9rem',
+            }}
+          >
+            <GitCommit size={16} /> GitHub Commits ({githubCommits.length})
+          </button>
         </div>
 
         {/* Modal Body */}
@@ -436,8 +531,38 @@ export default function IssueDetailModal({ isOpen, onClose, issueId, onIssueUpda
                     </div>
 
                     <div style={{ padding: '12px', backgroundColor: 'var(--bg-app)', borderRadius: 8 }}>
-                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>Assigned Developer</span>
-                      <strong style={{ fontSize: '0.92rem', color: 'var(--text-main)' }}>{issue.assignedTo?.name || 'Unassigned'}</strong>
+                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: 6 }}>Assigned To</span>
+                      {canAssignDeveloper ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span className={`issues-assignee-avatar ${!issue.assignedTo?.name ? 'unassigned' : ''}`}>
+                            {issue.assignedTo?.name ? issue.assignedTo.name.charAt(0).toUpperCase() : '?'}
+                          </span>
+                          <select
+                            aria-label="Assigned To"
+                            className="select-field"
+                            value={issue.assignedToId || ''}
+                            onChange={handleAssigneeChange}
+                            disabled={assigningDev}
+                            style={{ padding: '5px 10px', fontSize: '0.85rem', flex: 1, minWidth: 0 }}
+                          >
+                            <option value="">Unassigned</option>
+                            {developers.map((dev) => (
+                              <option key={dev.id} value={dev.id}>
+                                {dev.name} (Developer)
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span className={`issues-assignee-avatar ${!issue.assignedTo?.name ? 'unassigned' : ''}`}>
+                            {issue.assignedTo?.name ? issue.assignedTo.name.charAt(0).toUpperCase() : '?'}
+                          </span>
+                          <strong style={{ fontSize: '0.92rem', color: 'var(--text-main)' }}>
+                            {issue.assignedTo?.name || 'Unassigned'}
+                          </strong>
+                        </div>
+                      )}
                     </div>
 
                     <div style={{ padding: '12px', backgroundColor: 'var(--bg-app)', borderRadius: 8 }}>
@@ -595,7 +720,7 @@ export default function IssueDetailModal({ isOpen, onClose, issueId, onIssueUpda
                           </div>
 
                           <a
-                            href={att.downloadUrl}
+                            href={`${att.downloadUrl}?token=${encodeURIComponent(authService.getToken() || '')}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="btn btn-secondary"
@@ -640,18 +765,18 @@ export default function IssueDetailModal({ isOpen, onClose, issueId, onIssueUpda
                                 act.activityType === 'STATUS_CHANGE'
                                   ? '#dbeafe'
                                   : act.activityType === 'COMMENT_ADDED'
-                                  ? '#fef3c7'
-                                  : act.activityType === 'ATTACHMENT_ADDED'
-                                  ? '#e0e7ff'
-                                  : '#dcfce7',
+                                    ? '#fef3c7'
+                                    : act.activityType === 'ATTACHMENT_ADDED'
+                                      ? '#e0e7ff'
+                                      : '#dcfce7',
                               color:
                                 act.activityType === 'STATUS_CHANGE'
                                   ? '#1d4ed8'
                                   : act.activityType === 'COMMENT_ADDED'
-                                  ? '#b45309'
-                                  : act.activityType === 'ATTACHMENT_ADDED'
-                                  ? '#4338ca'
-                                  : '#15803d',
+                                    ? '#b45309'
+                                    : act.activityType === 'ATTACHMENT_ADDED'
+                                      ? '#4338ca'
+                                      : '#15803d',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -682,6 +807,198 @@ export default function IssueDetailModal({ isOpen, onClose, issueId, onIssueUpda
                       ))
                     )}
                   </div>
+                </div>
+              )}
+
+              {/* TAB 5: GITHUB COMMITS (MILESTONE 3) */}
+              {activeTab === 'github' && (
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                    <div>
+                      <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <GitCommit size={18} color="var(--primary)" /> Linked GitHub Commits
+                      </h4>
+                      <p style={{ margin: '4px 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                        Track repository commits and pull requests that resolve or reference this issue.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      style={{ padding: '6px 12px', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: 6 }}
+                      onClick={() => setLinkCommitOpen(!linkCommitOpen)}
+                    >
+                      <Plus size={14} /> {linkCommitOpen ? 'Cancel' : 'Link Commit'}
+                    </button>
+                  </div>
+
+                  {linkCommitOpen && (
+                    <form
+                      onSubmit={handleLinkCommit}
+                      style={{
+                        padding: '14px',
+                        backgroundColor: 'var(--bg-app)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: 8,
+                        marginBottom: 16,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--text-main)' }}>
+                        Link a Git Commit
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="Commit SHA (e.g. 7b3e10a or 40-char SHA) *"
+                          value={commitForm.sha}
+                          onChange={(e) => setCommitForm({ ...commitForm, sha: e.target.value })}
+                          required
+                          style={{ fontSize: '0.85rem' }}
+                        />
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="Author (e.g. octocat)"
+                          value={commitForm.author}
+                          onChange={(e) => setCommitForm({ ...commitForm, author: e.target.value })}
+                          style={{ fontSize: '0.85rem' }}
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="Commit Message (e.g. fix: resolve null pointer exception) *"
+                        value={commitForm.message}
+                        onChange={(e) => setCommitForm({ ...commitForm, message: e.target.value })}
+                        required
+                        style={{ fontSize: '0.85rem' }}
+                      />
+                      <input
+                        type="url"
+                        className="form-control"
+                        placeholder="GitHub Commit URL (e.g. https://github.com/owner/repo/commit/...)"
+                        value={commitForm.url}
+                        onChange={(e) => setCommitForm({ ...commitForm, url: e.target.value })}
+                        style={{ fontSize: '0.85rem' }}
+                      />
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                          onClick={() => setLinkCommitOpen(false)}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="btn btn-primary"
+                          style={{ padding: '6px 14px', fontSize: '0.82rem' }}
+                          disabled={linkingCommit}
+                        >
+                          {linkingCommit ? 'Linking...' : 'Save Commit'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {githubCommits.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '32px', backgroundColor: 'var(--bg-app)', border: '1px dashed var(--border-color)', borderRadius: 8, color: 'var(--text-muted)' }}>
+                      <GitCommit size={32} style={{ opacity: 0.4, marginBottom: 8 }} />
+                      <div style={{ fontWeight: 600 }}>No commits linked yet</div>
+                      <div style={{ fontSize: '0.8rem', marginTop: 4 }}>
+                        Link commits manually or push commits mentioning <code>#{issue.id}</code> to your connected repository.
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      {githubCommits.map((c) => (
+                        <div
+                          key={c.id}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '12px 14px',
+                            backgroundColor: 'var(--bg-app)',
+                            border: '1px solid var(--border-color)',
+                            borderRadius: 8,
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+                            <div
+                              style={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: '50%',
+                                backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                                color: 'var(--primary)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0,
+                                marginTop: 2,
+                              }}
+                            >
+                              <GitCommit size={16} />
+                            </div>
+                            <div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <span
+                                  style={{
+                                    fontFamily: 'monospace',
+                                    fontWeight: 700,
+                                    fontSize: '0.82rem',
+                                    padding: '2px 6px',
+                                    backgroundColor: 'var(--card-bg)',
+                                    borderRadius: 4,
+                                    border: '1px solid var(--border-color)',
+                                    color: 'var(--primary)',
+                                  }}
+                                >
+                                  {c.commitSha ? c.commitSha.substring(0, 7) : 'commit'}
+                                </span>
+                                <span style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-main)' }}>
+                                  {c.commitMessage}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 4, display: 'flex', gap: 12 }}>
+                                <span>Author: <strong>{c.commitAuthor || c.authorName || 'GitHub Developer'}</strong></span>
+                                <span>Linked: {c.createdAt ? formatDate(c.createdAt) : 'Recently'}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            {c.commitUrl && (
+                              <a
+                                href={c.commitUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="btn btn-outline"
+                                style={{ padding: '4px 8px', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: 4 }}
+                              >
+                                <ExternalLink size={12} /> View
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              className="btn btn-danger"
+                              style={{ padding: '4px 8px', fontSize: '0.78rem' }}
+                              onClick={() => handleUnlinkCommit(c.id)}
+                              title="Unlink commit"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </>

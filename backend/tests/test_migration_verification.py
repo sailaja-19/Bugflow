@@ -1,3 +1,4 @@
+import os
 import pytest
 from app import create_app
 from extensions import db
@@ -6,6 +7,9 @@ from models.project import Project
 from models.issue import Issue
 from models.workflow_state import WorkflowState
 from services.dashboard_service import DashboardService
+
+ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'admin@.in')
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'admin@123')
 
 @pytest.fixture
 def client():
@@ -30,8 +34,8 @@ def test_login_and_dashboard_pages(client):
 
     # 2. Login with seed admin credentials
     login_res = client.post('/login', data={
-        'email': 'admin@bugflow.com',
-        'password': 'password123'
+        'email': ADMIN_EMAIL,
+        'password': ADMIN_PASSWORD
     }, follow_redirects=True)
     assert login_res.status_code == 200
     assert b"Dashboard" in login_res.data
@@ -46,7 +50,7 @@ def test_login_and_dashboard_pages(client):
 def test_projects_crud(client):
     """Verify projects list, detail, and creation."""
     # Authenticate
-    client.post('/login', data={'email': 'admin@bugflow.com', 'password': 'password123'})
+    client.post('/login', data={'email': ADMIN_EMAIL, 'password': ADMIN_PASSWORD})
 
     # List projects
     res = client.get('/projects')
@@ -64,7 +68,7 @@ def test_projects_crud(client):
 def test_issues_crud_and_status_update(client):
     """Verify issues list, create, update, and status change."""
     # Authenticate
-    client.post('/login', data={'email': 'admin@bugflow.com', 'password': 'password123'})
+    client.post('/login', data={'email': ADMIN_EMAIL, 'password': ADMIN_PASSWORD})
 
     # List issues
     res = client.get('/issues')
@@ -73,7 +77,7 @@ def test_issues_crud_and_status_update(client):
 
     # Find project and user
     project = Project.query.first()
-    user = User.query.filter_by(email='admin@bugflow.com').first()
+    user = User.query.filter_by(email=ADMIN_EMAIL).first()
     assert project is not None
     assert user is not None
 
@@ -112,7 +116,7 @@ def test_issues_crud_and_status_update(client):
 
 def test_database_and_reports_pages(client):
     """Verify database health page and reports analytics."""
-    client.post('/login', data={'email': 'admin@bugflow.com', 'password': 'password123'})
+    client.post('/login', data={'email': ADMIN_EMAIL, 'password': ADMIN_PASSWORD})
 
     # Database viewer
     db_res = client.get('/database')

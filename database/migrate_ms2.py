@@ -66,7 +66,7 @@ def run_migration():
         active_sprint = Sprint.query.filter_by(status='ACTIVE').first()
         developer_ravi = User.query.filter_by(email='ravi@bugflow.com').first()
         tester_priya = User.query.filter_by(email='priya@bugflow.com').first()
-        admin_user = User.query.filter_by(email='admin@bugflow.com').first()
+        admin_user = User.query.filter_by(email='admin@.in').first() or User.query.filter_by(email='admin@mail.com').first()
 
         # Update issues with affected_module and assign to sprint where appropriate
         issues = Issue.query.all()

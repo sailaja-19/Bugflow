@@ -1,24 +1,34 @@
 import json
 import logging
 from flask import Blueprint, request, jsonify
+from utils.decorators import api_auth_required
+predict_issue = None
 try:
-    from ml.config import (
-        METRICS_JSON_PATH,
-        HISTORICAL_ANALYTICS_PATH,
-        PREPROCESSING_REPORT_PATH,
-        REGRESSION_MODEL_PATH,
-        CLASSIFIER_MODEL_PATH
-    )
-    from ml.predict import predict_issue
-except ImportError:
-    from backend.ml.config import (
-        METRICS_JSON_PATH,
-        HISTORICAL_ANALYTICS_PATH,
-        PREPROCESSING_REPORT_PATH,
-        REGRESSION_MODEL_PATH,
-        CLASSIFIER_MODEL_PATH
-    )
-    from backend.ml.predict import predict_issue
+    try:
+        from ml.config import (
+            METRICS_JSON_PATH,
+            HISTORICAL_ANALYTICS_PATH,
+            PREPROCESSING_REPORT_PATH,
+            REGRESSION_MODEL_PATH,
+            CLASSIFIER_MODEL_PATH
+        )
+        from ml.predict import predict_issue
+    except Exception:
+        from backend.ml.config import (
+            METRICS_JSON_PATH,
+            HISTORICAL_ANALYTICS_PATH,
+            PREPROCESSING_REPORT_PATH,
+            REGRESSION_MODEL_PATH,
+            CLASSIFIER_MODEL_PATH
+        )
+        from backend.ml.predict import predict_issue
+except Exception:
+    METRICS_JSON_PATH = None
+    HISTORICAL_ANALYTICS_PATH = None
+    PREPROCESSING_REPORT_PATH = None
+    REGRESSION_MODEL_PATH = None
+    CLASSIFIER_MODEL_PATH = None
+    predict_issue = None
 
 logger = logging.getLogger("ml_api")
 ml_bp = Blueprint("ml_api", __name__, url_prefix="/api/ml")
@@ -26,7 +36,7 @@ ml_bp = Blueprint("ml_api", __name__, url_prefix="/api/ml")
 @ml_bp.route("/status", methods=["GET"])
 def get_ml_status():
     """Return model availability and training metadata."""
-    is_trained = REGRESSION_MODEL_PATH.exists() and CLASSIFIER_MODEL_PATH.exists() and METRICS_JSON_PATH.exists()
+    is_trained = bool(REGRESSION_MODEL_PATH and REGRESSION_MODEL_PATH.exists() and CLASSIFIER_MODEL_PATH and CLASSIFIER_MODEL_PATH.exists() and METRICS_JSON_PATH and METRICS_JSON_PATH.exists())
     
     metadata = {}
     if is_trained:
@@ -52,6 +62,7 @@ def get_ml_status():
     }), 200
 
 @ml_bp.route("/metrics", methods=["GET"])
+@api_auth_required
 def get_ml_metrics():
     """Return held-out test set evaluation metrics and confusion matrix."""
     if not METRICS_JSON_PATH.exists():
@@ -68,6 +79,7 @@ def get_ml_metrics():
         return jsonify({"error": f"Failed to load metrics: {str(e)}"}), 500
 
 @ml_bp.route("/analytics", methods=["GET"])
+@api_auth_required
 def get_historical_analytics():
     """Return aggregated historical Apache Jira analytics for dashboard charts."""
     if not HISTORICAL_ANALYTICS_PATH.exists():
@@ -84,6 +96,7 @@ def get_historical_analytics():
         return jsonify({"error": f"Failed to load historical analytics: {str(e)}"}), 500
 
 @ml_bp.route("/predict", methods=["POST"])
+@api_auth_required
 def post_ml_predict():
     """Run real-time ML inference for issue resolution time and priority alignment."""
     data = request.get_json(silent=True) or {}

@@ -46,6 +46,11 @@ export const sprintService = {
     return res.data;
   },
 
+  removeIssue: async (sprintId, issueId) => {
+    const res = await api.post(`/sprints/${sprintId}/remove-issue`, { issueId });
+    return res.data;
+  },
+
   getBacklog: async (projectId = null) => {
     let url = '/backlog';
     if (projectId && projectId !== 'ALL') url += `?projectId=${projectId}`;

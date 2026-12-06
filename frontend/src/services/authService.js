@@ -20,13 +20,25 @@ export const authService = {
     return response.data;
   },
 
+  updateProfile: async (profileData) => {
+    const response = await api.put('/auth/profile', profileData);
+    return response.data;
+  },
+
   logout: () => {
     localStorage.removeItem('bugflow_token');
     localStorage.removeItem('bugflow_user');
+    localStorage.removeItem('bugpass_token');
+    localStorage.removeItem('bugpass_user');
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
   },
 
   getStoredUser: () => {
-    const userStr = localStorage.getItem('bugflow_user');
+    const userStr =
+      localStorage.getItem('bugflow_user') ||
+      localStorage.getItem('bugpass_user') ||
+      localStorage.getItem('user');
     try {
       return userStr ? JSON.parse(userStr) : null;
     } catch {
@@ -34,5 +46,8 @@ export const authService = {
     }
   },
 
-  getToken: () => localStorage.getItem('bugflow_token'),
+  getToken: () =>
+    localStorage.getItem('bugflow_token') ||
+    localStorage.getItem('bugpass_token') ||
+    localStorage.getItem('token'),
 };
