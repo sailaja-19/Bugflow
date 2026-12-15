@@ -82,6 +82,10 @@ flowchart TD
 
 ### Built with dedication 💙
 
+<STRONG> AUTHOR 
+BODDU SAILAJA
+</STRONG>
+
 **BugFlow – Track Issues. Improve Software. Deliver Better.**
 
 </div>
